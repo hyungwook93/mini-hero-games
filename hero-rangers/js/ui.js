@@ -3,7 +3,7 @@
 
   const { $, esc, pick, HEROES, HERO_IDS, ICON, SKIN_NAME, SKIN_PARTS, MAX_STAGE, P, NM, DEF, ac, sfx } = HR;
   const { getLocalProfiles, addLocalProfile, removeLocalProfile, loadPlayer, save } = HR.storage;
-  const { heroSVG, heroFaceSVG, robotSVG, robotAssemblySVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
+  const { heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
   const { confetti, fxClear } = HR.fx;
 
   let toastTimer = 0;
@@ -155,15 +155,16 @@
     card.style.setProperty('--c', h.main);
     card.style.setProperty('--cd', h.dark);
     card.style.setProperty('--cl', h.light);
+    const skinLabel = SKIN_NAME[P.d.skin] || SKIN_NAME.basic;
     card.innerHTML = `
-      <div class="mh-svg">${heroSVG(hid)}</div>
+      <div class="mh-svg">${activeHeroSVG(hid, P.d.skin)}</div>
       <div class="mh-info">
         <div class="mh-name">${ICON[hid]} ${h.name} 히어로</div>
-        <div class="mh-sub">${NM()} 대원의 전속 파트너 · ${h.power} 파워!</div>
+        <div class="mh-sub">${NM()} 대원의 전속 파트너 · 🤖 ${skinLabel} 장착 중!</div>
       </div>`;
 
     renderSkins();
-    $('#runIcon').innerHTML = heroSVG(hid);
+    $('#runIcon').innerHTML = activeHeroSVG(hid, P.d.skin);
   }
 
   function renderSkins() {
@@ -208,7 +209,7 @@
       text: `${done ? '✨ 5단계 모든 부품을 모아 최종 합체 완성!' : `${isRun ? '🏃 보스전' : '🔢 수학 퀴즈'} 1~5단계를 클리어해 부품을 모아요!`}` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(parts),
       buttons: [
         ...(done
-          ? [{ t: '🤖 바로 입기!', cls: 'go', fn() { P.d.skin = s; save(); renderSkins(); toast(`🤖 ${SKIN_NAME[s]} 로봇 장착!`); } }]
+          ? [{ t: '🤖 바로 입기!', cls: 'go', fn() { equipSkin(s); } }]
           : [{ t: isRun ? '🏃 보스전 하러 가기!' : '🔢 수학 퀴즈 하러 가기!', cls: 'go', fn: () => openStagePicker(isRun ? 'run' : 'quiz') }]),
         { t: '닫기', cls: 'soft' }
       ]
@@ -233,7 +234,7 @@
     }).join('')}</div>`;
 
     popup({
-      art: isRun ? heroSVG(P.d.hero) : mathIconSVG(),
+      art: isRun ? activeHeroSVG(P.d.hero, P.d.skin) : mathIconSVG(),
       title: isRun ? '🏃 보스전 단계 선택' : '🔢 수학 퀴즈 단계 선택',
       text: `단계를 클리어하면 로봇 부품을 얻어요!${grid}`,
       onOpen() {
@@ -293,6 +294,18 @@
     });
   }
 
+  function equipSkin(s) {
+    if (s !== 'basic' && !P.d[s]) return;
+    P.d.skin = s;
+    P.d.selectedSkin = s;
+    save();
+    renderMain();
+    if (HR.run && HR.run.isActive() && $('#gIcon')) {
+      $('#gIcon').innerHTML = robotSVG(P.d.hero, s);
+    }
+    toast(`${NM()} 대원, 🤖 ${SKIN_NAME[s]} 장착 완료! 😎`, 1400);
+  }
+
   function combinePop(s) {
     popup({
       cls: 'unlock',
@@ -304,13 +317,7 @@
         {
           t: '🤖 바로 입기!',
           cls: 'go',
-          fn() {
-            P.d.skin = s;
-            save();
-            renderSkins();
-            if (HR.run && HR.run.isActive() && $('#gIcon')) $('#gIcon').innerHTML = robotSVG(P.d.hero, s);
-            toast(`${NM()} 대원, ${SKIN_NAME[s]} 로봇 장착! 😎`);
-          }
+          fn() { equipSkin(s); }
         },
         { t: '좋아! 👍', cls: 'soft' }
       ]
@@ -366,11 +373,8 @@
       ac();
       const s = b.dataset.s;
       if (s !== 'basic' && !P.d[s]) { sfx.click(); assemblyPop(s); return; }
-      P.d.skin = s;
-      save();
       sfx.transform();
-      renderSkins();
-      toast(`🤖 ${SKIN_NAME[s]} 로봇 장착!`, 1300);
+      equipSkin(s);
     });
     $('#btnRun').onclick = () => { ac(); sfx.click(); openStagePicker('run'); };
     $('#btnCard').onclick = () => { ac(); sfx.click(); openStagePicker('quiz'); };

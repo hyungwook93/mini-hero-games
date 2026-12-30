@@ -3,7 +3,7 @@
 
   const { $, pick, shuffle, HEROES, HERO_IDS, ATK, MAX_STAGE, QUIZ_MODES, QUIZ_META, MEM_ICONS, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { heroSVG, villainSVG, skinFX } = HR.art;
+  const { heroSVG, activeHeroSVG, villainSVG, skinFX } = HR.art;
   const { fxBurst, confetti, addBolt, addBeam, addProj } = HR.fx;
 
   let Q = null;
@@ -39,26 +39,27 @@
     }, 180);
   }
 
-  function genMath(preferAns) {
-    if (preferAns >= 1 && preferAns <= 10) {
-      const useAdd = preferAns >= 2 && (preferAns === 10 || Math.random() < .55);
-      if (useAdd) {
-        const a = 1 + Math.floor(Math.random() * (preferAns - 1));
-        return { a, b: preferAns - a, op: '+', ans: preferAns };
+  function genMath(avoidAns, avoidExpr) {
+    let best = null;
+    for (let attempt = 0; attempt < 35; attempt++) {
+      const add = Math.random() < .55;
+      let a, b, op, ans;
+      if (add) {
+        ans = 2 + Math.floor(Math.random() * 9);
+        a = 1 + Math.floor(Math.random() * (ans - 1));
+        b = ans - a;
+        op = '+';
+      } else {
+        a = 2 + Math.floor(Math.random() * 9);
+        b = 1 + Math.floor(Math.random() * (a - 1));
+        ans = a - b;
+        op = '-';
       }
-      const maxB = Math.min(5, 10 - preferAns);
-      const b = 1 + Math.floor(Math.random() * Math.max(1, maxB));
-      return { a: preferAns + b, b, op: '-', ans: preferAns };
+      const expr = `${a}${op}${b}`;
+      best = { a, b, op, ans, expr };
+      if (ans !== avoidAns && expr !== avoidExpr) return best;
     }
-    const add = Math.random() < .55;
-    if (add) {
-      const ans = 2 + Math.floor(Math.random() * 9);
-      const a = 1 + Math.floor(Math.random() * (ans - 1));
-      return { a, b: ans - a, op: '+', ans };
-    }
-    const a = 2 + Math.floor(Math.random() * 9);
-    const b = 1 + Math.floor(Math.random() * (a - 1));
-    return { a, b, op: '-', ans: a - b };
+    return best;
   }
 
   function makeChoices(ans, n = 4) {
@@ -78,7 +79,7 @@
     HR.ui.show('quiz');
     const h = HEROES[P.d.hero];
     const newMode = QUIZ_MODES[st - 1];
-    $('#qheroSvg').innerHTML = heroSVG(P.d.hero);
+    $('#qheroSvg').innerHTML = activeHeroSVG(P.d.hero, P.d.skin);
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -95,7 +96,7 @@
           <div class="sc-cap">😈 "크하하! 도시의 에너지를<br>다 훔쳐 갈 테다! ⚡"</div>
         </div>
         <div class="story-cut">
-          <div class="sc-art">${heroSVG(P.d.hero)}</div>
+          <div class="sc-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
           <div class="sc-cap">🦸 "${NM()} 대원, ${h.name}와 함께<br>${st}단계 부품을 되찾자! 🤖"</div>
         </div>
       </div>
@@ -128,8 +129,9 @@
       combo: 0,
       boardChecked: new Set(),
       selected: new Set(),
-      recentBoardAns: new Set(),
       lastMode: '',
+      lastExpr: '',
+      lastAns: -1,
       lock: false,
       done: false,
       timeouts: [],
@@ -140,7 +142,7 @@
 
     resetQuestionState();
 
-    $('#qheroSvg').innerHTML = heroSVG(P.d.hero);
+    $('#qheroSvg').innerHTML = activeHeroSVG(P.d.hero, P.d.skin);
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -246,7 +248,8 @@
   }
 
   function renderSpeedMode(isPrac) {
-    const prob = isPrac ? { a: 2, b: 1, op: '+', ans: 3 } : genMath();
+    const prob = isPrac ? { a: 2, b: 1, op: '+', ans: 3, expr: '2+1' } : genMath(Q.lastAns, Q.lastExpr);
+    if (!isPrac) { Q.lastAns = prob.ans; Q.lastExpr = prob.expr; }
     const choices = makeChoices(prob.ans, 4);
     Q.curAns = prob.ans;
     const icons = isPrac ? `<div class="qhint-icons">${'🍎'.repeat(prob.a)} <b>${prob.op}</b> ${'🍎'.repeat(prob.b)} = ?</div>` : '';
@@ -279,23 +282,16 @@
   }
 
   function renderBoardMode(isPrac) {
-    const unused = [];
-    for (let i = 1; i <= 10; i++) if (!Q.recentBoardAns.has(i)) unused.push(i);
-    if (!unused.length) {
-      Q.recentBoardAns.clear();
-      for (let i = 1; i <= 10; i++) unused.push(i);
-    }
-    const prob = isPrac ? { a: 1, b: 2, op: '+', ans: 3 } : genMath(pick(unused));
+    const prob = isPrac ? { a: 1, b: 2, op: '+', ans: 3, expr: '1+2' } : genMath(Q.lastAns, Q.lastExpr);
+    if (!isPrac) { Q.lastAns = prob.ans; Q.lastExpr = prob.expr; }
     Q.curAns = prob.ans;
+    const choices = makeChoices(prob.ans, 5);
     const icons = isPrac ? `<div class="qhint-icons">${'⭐'.repeat(prob.a)} <b>${prob.op}</b> ${'⭐'.repeat(prob.b)} = ?</div>` : '';
     $('#qarena').innerHTML = `
       <div class="qmode-tag ${isPrac ? 'prac' : ''}">${isPrac ? '🌟 연습 · ' : ''}${QUIZ_META.board.name}</div>
       <div class="qprompt">${prob.a} ${prob.op} ${prob.b} = <span style="color:#208B45">?</span></div>
       ${icons}
-      <div class="qboard" id="qBoard">${Array.from({ length: 10 }, (_, i) => {
-        const n = i + 1;
-        return `<button type="button" class="qtile" data-v="${n}">${isPrac && n === prob.ans ? '<span class="qhint-arrow">👇 여기야!</span>' : ''}${n}</button>`;
-      }).join('')}</div>`;
+      <div class="qboard" id="qBoard">${choices.map(n => `<button type="button" class="qtile" data-v="${n}">${isPrac && n === prob.ans ? '<span class="qhint-arrow">👇 여기야!</span>' : ''}${n}</button>`).join('')}</div>`;
     $('#qBoard').onclick = e => {
       const b = e.target.closest('.qtile');
       if (!b || !Q || Q.lock || Q.done) return;
@@ -304,7 +300,6 @@
       if (v === prob.ans) {
         Q.lock = true;
         Q.selected.add(v);
-        if (!isPrac) Q.recentBoardAns.add(v);
         b.classList.add('checked');
         if (!b.querySelector('.chk')) b.insertAdjacentHTML('beforeend', '<span class="chk">✅</span>');
         handleCorrect(b, isPrac, 'board');
@@ -318,8 +313,16 @@
   }
 
   function renderSoundMode(isPrac) {
-    const a = isPrac ? 2 : (1 + Math.floor(Math.random() * 4));
-    const b = isPrac ? 1 : (1 + Math.floor(Math.random() * Math.min(4, 9 - a)));
+    let a = 2, b = 1;
+    if (!isPrac) {
+      for (let t = 0; t < 25; t++) {
+        a = 1 + Math.floor(Math.random() * 4);
+        b = 1 + Math.floor(Math.random() * Math.min(4, 9 - a));
+        if (a + b !== Q.lastAns && `${a}+${b}` !== Q.lastExpr) break;
+      }
+      Q.lastAns = a + b;
+      Q.lastExpr = `${a}+${b}`;
+    }
     const ans = a + b;
     Q.curAns = ans;
     const choices = makeChoices(ans, 4);
@@ -356,7 +359,8 @@
   }
 
   function renderShellMode(isPrac) {
-    const prob = isPrac ? { a: 1, b: 1, op: '+', ans: 2 } : genMath();
+    const prob = isPrac ? { a: 1, b: 1, op: '+', ans: 2, expr: '1+1' } : genMath(Q.lastAns, Q.lastExpr);
+    if (!isPrac) { Q.lastAns = prob.ans; Q.lastExpr = prob.expr; }
     const ans = prob.ans;
     Q.curAns = ans;
     const nums = makeChoices(ans, 3);
@@ -377,8 +381,9 @@
     qTimeout(() => {
       shells().forEach(s => s.classList.remove('open'));
       const msg = $('#qShellMsg');
-      if (msg) msg.textContent = '🌀 빙글빙글 섞어요!';
-      const swaps = isPrac ? 2 : 4;
+      if (msg) msg.textContent = '🌀 천천히 섞어요! 눈으로 따라가 봐요!';
+      const swaps = isPrac ? 2 : 3;
+      const stepMs = 980;
       for (let s = 0; s < swaps; s++) {
         qTimeout(() => {
           const i1 = Math.floor(Math.random() * 3);
@@ -388,7 +393,7 @@
           slots[i2] = tmp;
           sfx.whoosh();
           shells().forEach((el, idx) => { el.style.left = posX[slots[idx]]; });
-        }, 420 + s * 560);
+        }, 550 + s * stepMs);
       }
       qTimeout(() => {
         if (!Q || Q.done) return;
@@ -399,8 +404,8 @@
           const tgt = document.querySelector('.qshell.target');
           if (tgt) tgt.insertAdjacentHTML('afterbegin', '<span class="qhint-arrow" style="top:-26px">👇 여기야!</span>');
         }
-      }, 420 + swaps * 560 + 320);
-    }, 1600);
+      }, 550 + swaps * stepMs + 420);
+    }, 2000);
     $('#qShells').onclick = e => {
       const el = e.target.closest('.qshell');
       if (!el || !Q || Q.lock || Q.done) return;
@@ -420,11 +425,27 @@
 
   function renderMemoryMode(isPrac) {
     const icon = pick(MEM_ICONS);
-    const isSub = isPrac ? true : (Math.random() < .5);
-    let startN, diff, ans;
-    if (isPrac) { startN = 3; diff = 1; ans = 2; }
-    else if (isSub) { startN = 3 + Math.floor(Math.random() * 4); diff = 1 + Math.floor(Math.random() * Math.min(3, startN - 1)); ans = startN - diff; }
-    else { startN = 2 + Math.floor(Math.random() * 4); diff = 1 + Math.floor(Math.random() * Math.min(4, 9 - startN)); ans = startN + diff; }
+    let isSub = true, startN = 3, diff = 1, ans = 2;
+    if (!isPrac) {
+      for (let t = 0; t < 25; t++) {
+        isSub = Math.random() < .5;
+        if (isSub) {
+          startN = 3 + Math.floor(Math.random() * 4);
+          diff = 1 + Math.floor(Math.random() * Math.min(3, startN - 1));
+          ans = startN - diff;
+        } else {
+          startN = 2 + Math.floor(Math.random() * 4);
+          diff = 1 + Math.floor(Math.random() * Math.min(4, 9 - startN));
+          ans = startN + diff;
+        }
+        const expr = `${startN}${isSub ? '-' : '+'}${diff}`;
+        if (ans !== Q.lastAns && expr !== Q.lastExpr) {
+          Q.lastAns = ans;
+          Q.lastExpr = expr;
+          break;
+        }
+      }
+    }
     Q.curAns = ans;
     const choices = makeChoices(ans, 4);
     $('#qarena').innerHTML = `

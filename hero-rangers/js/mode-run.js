@@ -3,7 +3,7 @@
 
   const { $, INK, rand, pick, HEROES, MAX_STAGE, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { heroSVG, robotSVG, villainSVG, heartSVG, skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
+  const { heroSVG, activeHeroSVG, robotSVG, villainSVG, heartSVG, skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
   const { drawStar, drawHeart, confetti } = HR.fx;
 
   const rc = $('#runCanvas');
@@ -62,6 +62,7 @@
     keys.left = false;
     keys.right = false;
     img('h_' + P.d.hero, () => heroSVG(P.d.hero, { w: 300 }));
+    img('act_' + P.d.hero + '_' + P.d.skin, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300 }));
     img('rb_' + P.d.hero + P.d.skin, () => robotSVG(P.d.hero, P.d.skin, { w: 300 }));
     img('vil_n', () => villainSVG('n', { w: 220, boss: true }));
     img('vil_h', () => villainSVG('h', { w: 220, boss: true }));
@@ -158,12 +159,12 @@
     if (kind === 'drop') {
       const targetY = RV.ground - pick([34, 85, 130]);
       const flightT = Math.max(.9, (startX - R.px) / spd);
-      R.projs.push({ kind: 'drop', x: startX, y: startY, vx: -spd, vy: (targetY - startY) / flightT, r: 19, rot: 0, t: 0 });
+      R.projs.push({ kind: 'drop', x: startX, y: startY, vx: -spd, vy: (targetY - startY) / flightT, r: 12, rot: 0, t: 0 });
     } else if (kind === 'star') {
-      R.projs.push({ kind: 'star', x: startX, y: RV.ground - 36, vx: -spd * 1.05, vy: -320, r: 20, rot: 0, t: 0, bounce: true });
+      R.projs.push({ kind: 'star', x: startX, y: RV.ground - 32, vx: -spd * 1.05, vy: -310, r: 13, rot: 0, t: 0, bounce: true });
     } else {
       const baseY = RV.ground - pick([48, 105, 145]);
-      R.projs.push({ kind: 'orb', x: startX, y: baseY, baseY, vx: -spd * .92, vy: 0, r: 20, rot: 0, t: Math.random() * 6 });
+      R.projs.push({ kind: 'orb', x: startX, y: baseY, baseY, vx: -spd * .92, vy: 0, r: 12.5, rot: 0, t: Math.random() * 6 });
     }
     sfx.whoosh();
   }
@@ -254,6 +255,7 @@
 
     // Giant robot counter-attack beam active
     if (R.attackBeam > 0) {
+      R.dist += 160 * dt;
       R.attackBeam -= dt;
       R.giant = Math.max(0, R.giant - dt);
       if (Math.random() < .7) {
@@ -272,10 +274,10 @@
     }
 
     if (!R.started) {
-      R.dist += 60 * dt;
+      R.dist += 110 * dt;
       return;
     }
-    R.dist += 110 * dt;
+    R.dist += 225 * dt;
 
     // Horizontal movement
     const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -320,7 +322,7 @@
     }
 
     const py = RV.ground - R.alt;
-    const pb = { x: R.px - 22, y: py - 70, w: 44, h: 68 };
+    const pb = { x: R.px - 17, y: py - 62, w: 34, h: 58 };
 
     // Update projectiles
     for (let i = R.projs.length - 1; i >= 0; i--) {
@@ -344,7 +346,8 @@
 
       const dx = Math.max(pb.x, Math.min(pr.x, pb.x + pb.w)) - pr.x;
       const dy = Math.max(pb.y, Math.min(pr.y, pb.y + pb.h)) - pr.y;
-      if (dx * dx + dy * dy < (pr.r - 4) * (pr.r - 4)) {
+      const hitR = pr.r * .72;
+      if (dx * dx + dy * dy < hitR * hitR) {
         R.projs.splice(i, 1);
         if (R.inv <= 0) {
           R.hearts--;
@@ -400,7 +403,7 @@
       if (!R || !R.over) return;
       const hasNext = clearedStage < MAX_STAGE;
       $('#runOverBox').innerHTML = `<div class="ban-stars">⭐⭐⭐</div>
-        <div class="pop-art">${heroSVG(P.d.hero)}</div>
+        <div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
         <div class="pop-title"><b>${NM()}</b> 대원, ${clearedStage}단계 클리어! 🎉</div>
         <div class="stats">🤖 골드-블랙 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
         ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, '골드-블랙 로봇 합체', '단계') : ''}
@@ -441,7 +444,7 @@
     $('#gauge').classList.remove('giant');
     setTimeout(() => {
       if (!R || !R.over) return;
-      $('#runOverBox').innerHTML = `<div class="pop-art">${heroSVG(P.d.hero)}</div>
+      $('#runOverBox').innerHTML = `<div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
         <div class="pop-title">아깝다! <b>${NM()}</b> 대원, 다시 도전! 💪</div>
         <div class="stats">투사체를 피하고 코인을 모으면 거대 로봇으로 반격해요!</div>
         <div class="pop-btns">
@@ -544,31 +547,31 @@
     if (pr.kind === 'drop') {
       c.fillStyle = '#4FC3FF';
       c.strokeStyle = INK;
-      c.lineWidth = 3;
+      c.lineWidth = 2.5;
       c.beginPath();
-      c.moveTo(-20, 0);
-      c.quadraticCurveTo(0, -18, 16, 0);
-      c.quadraticCurveTo(0, 18, -20, 0);
+      c.moveTo(-13, 0);
+      c.quadraticCurveTo(0, -11, 10, 0);
+      c.quadraticCurveTo(0, 11, -13, 0);
       c.closePath();
       c.fill();
       c.stroke();
       c.fillStyle = '#fff';
       c.beginPath();
-      c.ellipse(2, -5, 5, 2.5, -.3, 0, 7);
+      c.ellipse(1, -3, 3.2, 1.6, -.3, 0, 7);
       c.fill();
     } else if (pr.kind === 'star') {
-      drawStar(c, 0, 0, 21, 10, pr.rot, '#FF9F43', 3);
-      drawStar(c, 0, 0, 11, 5, -pr.rot, '#FFF3A0', 0);
+      drawStar(c, 0, 0, 13.5, 6.2, pr.rot, '#FF9F43', 2.5);
+      drawStar(c, 0, 0, 7, 3.2, -pr.rot, '#FFF3A0', 0);
     } else {
-      const gr = c.createRadialGradient(-4, -4, 3, 0, 0, 20);
+      const gr = c.createRadialGradient(-3, -3, 2, 0, 0, 12.5);
       gr.addColorStop(0, '#FFFFFF');
       gr.addColorStop(.4, '#FF7EBB');
       gr.addColorStop(1, '#7B4FFF');
       c.fillStyle = gr;
       c.beginPath();
-      c.arc(0, 0, 19, 0, 7);
+      c.arc(0, 0, 12.5, 0, 7);
       c.fill();
-      c.lineWidth = 3;
+      c.lineWidth = 2.5;
       c.strokeStyle = INK;
       c.stroke();
     }
@@ -658,14 +661,15 @@
       }
     } else {
       if (R.inv > 0 && Math.floor(R.inv * 12) % 2 === 0) return;
-      const im = img('h_' + P.d.hero, () => heroSVG(P.d.hero, { w: 300 }));
-      const w = 72;
-      const h = 96.5;
+      const isSkin = P.d.skin && P.d.skin !== 'basic';
+      const im = img('act_' + P.d.hero + '_' + P.d.skin, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300 }));
+      const w = isSkin ? 78 : 72;
+      const h = isSkin ? 99 : 96.5;
       c.save();
       c.translate(R.px, py);
       const tilt = R.alt > 0 ? Math.max(-.3, Math.min(.3, -R.v / 2600)) : 0;
       c.rotate(tilt);
-      const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 14)) * -4;
+      const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 16)) * -4.5;
       if (ready(im)) c.drawImage(im, -w / 2, -h + 3 + bob, w, h);
       c.restore();
     }
@@ -711,8 +715,25 @@
     drawCity(c, CITY_NEAR, d * .35, '#86AEE6', '#FFF3A8');
 
     c.fillStyle = '#E3AE6E'; c.fillRect(-40, g, W + 80, H - g + 40);
+    // Scrolling dirt pebbles & track dashes for running speed feel
+    c.fillStyle = '#CF9555';
+    const offPeb = d % 120;
+    for (let x = -offPeb - 20; x < W + 120; x += 120) {
+      c.beginPath(); c.ellipse(x + 20, g + 44, 10, 5, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(x + 84, g + 68, 7, 4, 0, 0, 7); c.fill();
+    }
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    const offTrack = d % 90;
+    for (let x = -offTrack; x < W + 90; x += 90) {
+      rr(c, x, g + 26, 36, 5, 2.5); c.fill();
+    }
     c.fillStyle = '#7BD859'; c.fillRect(-40, g, W + 80, 18);
     c.fillStyle = '#5DBB3F'; c.fillRect(-40, g + 16, W + 80, 5);
+    c.fillStyle = '#9BE878';
+    const offGrass = d % 56;
+    for (let x = -offGrass; x < W + 56; x += 56) {
+      c.beginPath(); c.moveTo(x, g); c.lineTo(x + 6, g - 9); c.lineTo(x + 12, g); c.fill();
+    }
 
     for (const cn of R.cns) drawCoin(c, cn.x, g - cn.dy, cn.t);
     for (const pr of R.projs) drawProjectile(c, pr);

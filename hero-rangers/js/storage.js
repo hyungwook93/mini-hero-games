@@ -23,6 +23,7 @@
     parts: { gb: [], wg: [] },
     hero: 'blue',
     skin: 'basic',
+    selectedSkin: 'basic',
     tutorials: []
   });
 
@@ -135,7 +136,9 @@
     }
     d.tutorials = Array.isArray(d.tutorials) ? [...new Set(d.tutorials.filter(t => typeof t === 'string'))] : [];
     if (!HEROES[d.hero]) d.hero = 'blue';
-    if (d.skin !== 'basic' && !d[d.skin]) d.skin = 'basic';
+    const chosenSkin = d.skin || d.selectedSkin || 'basic';
+    d.skin = (chosenSkin === 'gb' && d.gb) || (chosenSkin === 'wg' && d.wg) ? chosenSkin : 'basic';
+    d.selectedSkin = d.skin;
     return d;
   }
 

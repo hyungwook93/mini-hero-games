@@ -72,6 +72,11 @@ ${heroHead(h)}
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -14 92 92">${heroHead(h)}</svg>`;
   }
 
+  function activeHeroSVG(hid, sid, o = {}) {
+    if (sid && sid !== 'basic') return robotSVG(hid, sid, o);
+    return heroSVG(hid, o);
+  }
+
   function skinColors(hid, sid) {
     const h = HEROES[hid];
     const u = 'g' + (UID++);
@@ -309,7 +314,7 @@ ${eyes}${mouth}<circle cx="31" cy="66" r="2.6" fill="#FFE14D"/><circle cx="69" c
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   HR.art = {
-    heroSVG, heroFaceSVG, robotSVG, robotAssemblySVG, villainSVG, boxSVG,
+    heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG, villainSVG, boxSVG,
     heartSVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG,
     skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready
   };

@@ -1,25 +1,39 @@
 (function (HR) {
   'use strict';
 
-  const { $, HEROES, LS, P, sfx } = HR;
+  const { $, HEROES, LS, P, sfx, GH_DEFAULT } = HR;
   const { lsGet, lsSet, getList, setList, getLocalProfiles, normalizePlayer, loadPlayer } = HR.storage;
 
+  const DEFAULT_CFG = Object.assign({ repo: '', branch: 'main', path: 'records.json', token: '', enabled: true }, GH_DEFAULT || {});
   const GH = { status: 'off', msg: '오프라인 / 미설정', timer: null, busy: false, queued: false };
 
   function getGhCfg() {
     try {
-      return Object.assign({ repo: '', branch: 'main', path: 'records.json', token: '' }, JSON.parse(lsGet(LS.gh)) || {});
+      const saved = JSON.parse(lsGet(LS.gh)) || {};
+      return {
+        repo: (saved.repo || DEFAULT_CFG.repo || '').trim(),
+        branch: (saved.branch || DEFAULT_CFG.branch || 'main').trim(),
+        path: (saved.path || DEFAULT_CFG.path || 'records.json').trim(),
+        token: (saved.token || '').trim(),
+        enabled: saved.enabled !== false
+      };
     } catch (_) {
-      return { repo: '', branch: 'main', path: 'records.json', token: '' };
+      return Object.assign({}, DEFAULT_CFG);
     }
   }
 
   function setGhCfg(cfg) {
-    lsSet(LS.gh, JSON.stringify(cfg));
+    lsSet(LS.gh, JSON.stringify({
+      repo: (cfg.repo || DEFAULT_CFG.repo || '').trim(),
+      branch: (cfg.branch || DEFAULT_CFG.branch || 'main').trim(),
+      path: (cfg.path || DEFAULT_CFG.path || 'records.json').trim(),
+      token: (cfg.token || '').trim(),
+      enabled: cfg.enabled !== false
+    }));
   }
 
-  function isGhConfigured(cfg) {
-    return !!(cfg && cfg.repo && cfg.repo.includes('/') && cfg.token);
+  function isGhReady(cfg) {
+    return !!(cfg && cfg.enabled !== false && cfg.repo && cfg.repo.includes('/') && cfg.token);
   }
 
   function setGhStatus(type, msg) {
@@ -57,6 +71,7 @@
   function mergePlayerRecord(localRaw, remoteRaw) {
     const l = normalizePlayer(localRaw);
     const r = normalizePlayer(remoteRaw);
+    const skin = l.skin !== 'basic' ? l.skin : r.skin;
     return normalizePlayer({
       runBest: Math.max(l.runBest, r.runBest),
       runTotal: Math.max(l.runTotal, r.runTotal),
@@ -71,7 +86,8 @@
         wg: [...new Set([...l.parts.wg, ...r.parts.wg])]
       },
       hero: HEROES[l.hero] ? l.hero : r.hero,
-      skin: l.skin !== 'basic' ? l.skin : r.skin,
+      skin,
+      selectedSkin: skin,
       tutorials: [...new Set([...l.tutorials, ...r.tutorials])]
     });
   }
@@ -132,7 +148,8 @@
 
   async function pull(manual) {
     const cfg = getGhCfg();
-    if (!isGhConfigured(cfg)) { setGhStatus('off', '오프라인 / 미설정'); return false; }
+    if (!cfg.enabled) { setGhStatus('off', '동기화 OFF (로컬 저장)'); return false; }
+    if (!isGhReady(cfg)) { setGhStatus('off', '오프라인 / 토큰 미설정'); return false; }
     if (!navigator.onLine) { setGhStatus('off', '오프라인 (로컬 저장됨)'); return false; }
     setGhStatus('sync', '동기화 중... (불러오는 중)');
     try {
@@ -144,14 +161,15 @@
       return true;
     } catch (_) {
       setGhStatus('off', '오프라인 / 연결 실패');
-      if (manual && HR.ui) HR.ui.toast('⚠️ 불러오기 실패 (설정을 확인해 주세요)', 1800);
+      if (manual && HR.ui) HR.ui.toast('⚠️ 불러오기 실패 (토큰/설정을 확인해 주세요)', 1800);
       return false;
     }
   }
 
   async function push(manual, retry) {
     const cfg = getGhCfg();
-    if (!isGhConfigured(cfg)) { setGhStatus('off', '오프라인 / 미설정'); return false; }
+    if (!cfg.enabled) { setGhStatus('off', '동기화 OFF (로컬 저장)'); return false; }
+    if (!isGhReady(cfg)) { setGhStatus('off', '오프라인 / 토큰 미설정'); return false; }
     if (!navigator.onLine) { setGhStatus('off', '오프라인 (로컬 저장됨)'); return false; }
     if (GH.busy && !retry) { GH.queued = true; return false; }
     GH.busy = true;
@@ -161,7 +179,7 @@
       if (remote.exists && remote.data) mergeRemoteRecords(remote.data);
       const payload = exportAllRecords();
       const body = {
-        message: `Sync hero-rangers records (${new Date().toISOString()})`,
+        message: `Sync mini-sunho-rangers records (${new Date().toISOString()})`,
         content: toB64(JSON.stringify(payload, null, 2)),
         branch: (cfg.branch || 'main').trim()
       };
@@ -188,44 +206,151 @@
 
   function schedulePush() {
     const cfg = getGhCfg();
-    if (!isGhConfigured(cfg)) return;
+    if (!isGhReady(cfg)) return;
     clearTimeout(GH.timer);
     GH.timer = setTimeout(() => { push(false); }, 1200);
   }
 
+  function encodeSharePayload(cfg) {
+    return toB64(JSON.stringify({
+      repo: cfg.repo,
+      branch: cfg.branch,
+      path: cfg.path,
+      token: cfg.token,
+      enabled: cfg.enabled !== false
+    }));
+  }
+
+  function decodeSharePayload(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    let code = raw.trim();
+    const m = code.match(/[#?&]sync=([^&#\s]+)/);
+    if (m) code = decodeURIComponent(m[1]);
+    try {
+      const obj = JSON.parse(fromB64(code));
+      if (!obj || typeof obj !== 'object') return null;
+      return {
+        repo: String(obj.repo || DEFAULT_CFG.repo || '').trim(),
+        branch: String(obj.branch || DEFAULT_CFG.branch || 'main').trim(),
+        path: String(obj.path || DEFAULT_CFG.path || 'records.json').trim(),
+        token: String(obj.token || '').trim(),
+        enabled: obj.enabled !== false
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function importSyncFromUrl() {
+    try {
+      const raw = (location.hash || '') + (location.search || '');
+      if (!/[#?&]sync=/.test(raw)) return false;
+      const parsed = decodeSharePayload(raw);
+      if (!parsed || !parsed.token) return false;
+      setGhCfg(parsed);
+      if (history && history.replaceState) {
+        history.replaceState(null, '', location.pathname);
+      }
+      setGhStatus('ok', '연동 링크 적용됨 ✓');
+      setTimeout(() => {
+        if (HR.ui) HR.ui.toast('✅ 동기화 설정이 자동 적용되었어요!', 2000);
+      }, 300);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updToggleUI(on) {
+    const btn = $('#ghToggle');
+    if (!btn) return;
+    btn.classList.toggle('on', !!on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '🟢 온라인 동기화 ON' : '⚪ 온라인 동기화 OFF';
+  }
+
   function openModal() {
     const cfg = getGhCfg();
-    $('#ghRepo').value = cfg.repo || '';
-    $('#ghBranch').value = cfg.branch || 'main';
-    $('#ghPath').value = cfg.path || 'records.json';
+    $('#ghRepo').value = cfg.repo || DEFAULT_CFG.repo;
+    $('#ghBranch').value = cfg.branch || DEFAULT_CFG.branch;
+    $('#ghPath').value = cfg.path || DEFAULT_CFG.path;
     $('#ghToken').value = cfg.token || '';
-    setGhStatus(GH.status, isGhConfigured(cfg) ? GH.msg : '오프라인 / 미설정');
+    updToggleUI(cfg.enabled);
+    if (!cfg.enabled) setGhStatus('off', '동기화 OFF (로컬 저장)');
+    else setGhStatus(GH.status, isGhReady(cfg) ? GH.msg : '오프라인 / 토큰 미설정');
     $('#ghModal').classList.remove('hidden');
   }
 
-  function saveForm() {
+  function saveForm(overrideEnabled) {
+    const prev = getGhCfg();
+    const enabled = overrideEnabled !== undefined ? !!overrideEnabled : prev.enabled;
     const cfg = {
-      repo: $('#ghRepo').value.trim(),
-      branch: $('#ghBranch').value.trim() || 'main',
-      path: $('#ghPath').value.trim() || 'records.json',
-      token: $('#ghToken').value.trim()
+      repo: $('#ghRepo').value.trim() || DEFAULT_CFG.repo,
+      branch: $('#ghBranch').value.trim() || DEFAULT_CFG.branch,
+      path: $('#ghPath').value.trim() || DEFAULT_CFG.path,
+      token: $('#ghToken').value.trim(),
+      enabled
     };
     setGhCfg(cfg);
-    if (isGhConfigured(cfg)) setGhStatus('ok', '설정 저장됨 ✓');
-    else setGhStatus('off', '오프라인 / 미설정');
+    updToggleUI(cfg.enabled);
+    if (!cfg.enabled) setGhStatus('off', '동기화 OFF (로컬 저장)');
+    else if (isGhReady(cfg)) setGhStatus('ok', '설정 저장됨 ✓');
+    else setGhStatus('off', '오프라인 / 토큰 미설정');
     return cfg;
   }
 
+  async function copyShareLink() {
+    const cfg = saveForm();
+    if (!cfg.token) {
+      if (HR.ui) HR.ui.toast('⚠️ 먼저 GitHub Token을 입력해 주세요', 1800);
+      return;
+    }
+    const code = encodeSharePayload(cfg);
+    const baseUrl = location.protocol === 'file:' ? '' : (location.origin + location.pathname);
+    const shareText = baseUrl ? `${baseUrl}#sync=${encodeURIComponent(code)}` : `#sync=${encodeURIComponent(code)}`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        if (HR.ui) HR.ui.toast('📋 연동 링크 복사 완료! 다른 기기에 붙여넣으세요', 2200);
+        return;
+      }
+    } catch (_) {}
+    prompt('아래 연동 링크를 복사해 다른 기기 브라우저에 열어 주세요:', shareText);
+  }
+
+  function pasteShareConfig() {
+    const input = prompt('다른 기기에서 복사한 연동 링크(또는 설정 코드)를 붙여넣어 주세요:');
+    if (!input) return;
+    const parsed = decodeSharePayload(input);
+    if (!parsed) {
+      if (HR.ui) HR.ui.toast('⚠️ 올바른 연동 링크/코드가 아니에요', 1800);
+      return;
+    }
+    setGhCfg(parsed);
+    openModal();
+    if (HR.ui) HR.ui.toast('✅ 설정 붙여넣기 완료! 기록을 불러올게요', 1800);
+    pull(false);
+  }
+
   function initSyncUI() {
+    importSyncFromUrl();
     $('#btnGhSettings').onclick = () => { sfx.click(); openModal(); };
     $('#ghClose').onclick = () => { sfx.click(); $('#ghModal').classList.add('hidden'); };
+    $('#ghToggle').onclick = () => {
+      sfx.click();
+      const cur = getGhCfg();
+      const next = saveForm(!cur.enabled);
+      if (next.enabled && isGhReady(next)) pull(false);
+    };
     $('#ghSave').onclick = () => {
       sfx.click();
       const c = saveForm();
-      if (HR.ui) HR.ui.toast(isGhConfigured(c) ? '💾 GitHub 설정 저장 완료!' : '💾 설정이 저장되었어요', 1400);
+      if (HR.ui) HR.ui.toast(isGhReady(c) ? '💾 GitHub 설정 저장 완료!' : '💾 설정이 저장되었어요', 1400);
     };
     $('#ghPull').onclick = () => { sfx.click(); saveForm(); pull(true); };
     $('#ghPush').onclick = () => { sfx.click(); saveForm(); push(true); };
+    $('#ghCopyLink').onclick = () => { sfx.click(); copyShareLink(); };
+    $('#ghPasteLink').onclick = () => { sfx.click(); pasteShareConfig(); };
   }
 
   HR.sync = { pull, push, schedulePush, initSyncUI };

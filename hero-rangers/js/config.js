@@ -46,10 +46,16 @@
   HR.QUIZ_MODES = ['speed', 'board', 'sound', 'shell', 'memory'];
   HR.QUIZ_META = {
     speed:  { name: '⚡ 스피드 계산 릴레이',       desc: '시간이 끝나기 전에 정답 숫자를 톡! 눌러요!' },
-    board:  { name: '✅ 정답 보드판 (1~10)',       desc: '계산한 정답을 1~10 숫자 도감에서 찾아 눌러요!' },
+    board:  { name: '✅ 정답 체크 보드판',         desc: '무작위로 섞인 5개 보기 중에서 정답을 찾아 체크해요!' },
     sound:  { name: '🎵 소리 세고 계산하기',       desc: '띠링(동전)과 띵(종) 소리가 몇 번 울렸는지 더해 봐요!' },
     shell:  { name: '🔮 사라진 숫자 공 찾기',      desc: '정답 숫자가 들어 있는 공이 어디로 가는지 잘 따라가 봐요!' },
     memory: { name: '🧠 몇 개였을까? 기억력 연산', desc: '처음 개수를 기억했다가 사라지거나 늘어난 뒤 개수를 맞혀요!' }
   };
   HR.MEM_ICONS = ['🍎', '⭐', '🍓', '🧸', '🍩', '🎈'];
+
+  HR.GH_DEFAULT = {
+    repo: 'hyungwook93/mini-hero-games',
+    branch: 'main',
+    path: 'records.json'
+  };
 })(window.HR = window.HR || {});
