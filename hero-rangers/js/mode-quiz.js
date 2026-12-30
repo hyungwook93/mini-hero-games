@@ -127,6 +127,8 @@
       score: 0,
       combo: 0,
       boardChecked: new Set(),
+      selected: new Set(),
+      recentBoardAns: new Set(),
       lastMode: '',
       lock: false,
       done: false,
@@ -135,6 +137,8 @@
       curMode: '',
       curAns: 0
     };
+
+    resetQuestionState();
 
     $('#qheroSvg').innerHTML = heroSVG(P.d.hero);
     $('#qheroTag').textContent = ATK[P.d.hero];
@@ -214,10 +218,26 @@
     qTimeout(() => { if (Q && !Q.done) nextQuestion(); }, 1200);
   }
 
+  function resetQuestionState() {
+    clearTimers();
+    if (Q) {
+      Q.lock = false;
+      Q.curAns = 0;
+      if (Q.boardChecked) Q.boardChecked.clear();
+      if (Q.selected) Q.selected.clear();
+    }
+    const arena = $('#qarena');
+    if (arena) {
+      arena.querySelectorAll('.checked,.selected,.active,.ok,.no,.correct,.wrong').forEach(el => {
+        el.classList.remove('checked', 'selected', 'active', 'ok', 'no', 'correct', 'wrong');
+      });
+      arena.innerHTML = '';
+    }
+  }
+
   function renderMode(mode, isPrac) {
     if (!Q || Q.done) return;
-    clearTimers();
-    Q.lock = false;
+    resetQuestionState();
     if (mode === 'speed') renderSpeedMode(isPrac);
     else if (mode === 'board') renderBoardMode(isPrac);
     else if (mode === 'sound') renderSoundMode(isPrac);
@@ -259,9 +279,13 @@
   }
 
   function renderBoardMode(isPrac) {
-    const unchecked = [];
-    for (let i = 1; i <= 10; i++) if (!Q.boardChecked.has(i)) unchecked.push(i);
-    const prob = isPrac ? { a: 1, b: 2, op: '+', ans: 3 } : genMath(unchecked.length ? pick(unchecked) : null);
+    const unused = [];
+    for (let i = 1; i <= 10; i++) if (!Q.recentBoardAns.has(i)) unused.push(i);
+    if (!unused.length) {
+      Q.recentBoardAns.clear();
+      for (let i = 1; i <= 10; i++) unused.push(i);
+    }
+    const prob = isPrac ? { a: 1, b: 2, op: '+', ans: 3 } : genMath(pick(unused));
     Q.curAns = prob.ans;
     const icons = isPrac ? `<div class="qhint-icons">${'⭐'.repeat(prob.a)} <b>${prob.op}</b> ${'⭐'.repeat(prob.b)} = ?</div>` : '';
     $('#qarena').innerHTML = `
@@ -270,8 +294,7 @@
       ${icons}
       <div class="qboard" id="qBoard">${Array.from({ length: 10 }, (_, i) => {
         const n = i + 1;
-        const chk = Q.boardChecked.has(n);
-        return `<button type="button" class="qtile ${chk ? 'checked' : ''}" data-v="${n}">${isPrac && n === prob.ans ? '<span class="qhint-arrow">👇 여기야!</span>' : ''}${n}${chk ? '<span class="chk">✅</span>' : ''}</button>`;
+        return `<button type="button" class="qtile" data-v="${n}">${isPrac && n === prob.ans ? '<span class="qhint-arrow">👇 여기야!</span>' : ''}${n}</button>`;
       }).join('')}</div>`;
     $('#qBoard').onclick = e => {
       const b = e.target.closest('.qtile');
@@ -280,13 +303,10 @@
       const v = +b.dataset.v;
       if (v === prob.ans) {
         Q.lock = true;
-        if (!isPrac) {
-          Q.boardChecked.add(v);
-          b.classList.add('checked');
-          if (!b.querySelector('.chk')) b.insertAdjacentHTML('beforeend', '<span class="chk">✅</span>');
-        } else {
-          b.classList.add('checked');
-        }
+        Q.selected.add(v);
+        if (!isPrac) Q.recentBoardAns.add(v);
+        b.classList.add('checked');
+        if (!b.querySelector('.chk')) b.insertAdjacentHTML('beforeend', '<span class="chk">✅</span>');
         handleCorrect(b, isPrac, 'board');
       } else {
         b.classList.remove('no');

@@ -3,17 +3,19 @@
 
   const { $, INK, rand, pick } = HR;
   const fx = $('#fx');
-  const fctx = fx.getContext('2d');
+  const fctx = fx ? fx.getContext('2d') : null;
   let fxDpr = 1;
 
   const FX = { parts: [], projs: [], bolts: [], beams: [], running: false, last: 0, rafId: 0 };
 
   function clearCanvas() {
+    if (!fx || !fctx) return;
     fctx.setTransform(1, 0, 0, 1, 0, 0);
     fctx.clearRect(0, 0, fx.width, fx.height);
   }
 
   function fxResize() {
+    if (!fx || !fctx) return;
     fxDpr = Math.min(2, window.devicePixelRatio || 1);
     fx.width = Math.round(innerWidth * fxDpr);
     fx.height = Math.round(innerHeight * fxDpr);

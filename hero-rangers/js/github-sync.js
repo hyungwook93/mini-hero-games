@@ -114,12 +114,20 @@
 
   async function ghFetchFile(cfg) {
     const url = ghUrl(cfg) + `?ref=${encodeURIComponent(cfg.branch || 'main')}&_=${Date.now()}`;
-    const res = await fetch(url, { headers: ghHeaders(cfg), cache: 'no-store' });
-    if (res.status === 404) return { exists: false, sha: null, data: null };
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
-    const txt = j.content ? fromB64(j.content) : '{}';
-    return { exists: true, sha: j.sha, data: JSON.parse(txt) };
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : 0;
+    try {
+      const opts = { headers: ghHeaders(cfg), cache: 'no-store' };
+      if (ctrl) opts.signal = ctrl.signal;
+      const res = await fetch(url, opts);
+      if (res.status === 404) return { exists: false, sha: null, data: null };
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      const txt = j.content ? fromB64(j.content) : '{}';
+      return { exists: true, sha: j.sha, data: JSON.parse(txt) };
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
   }
 
   async function pull(manual) {

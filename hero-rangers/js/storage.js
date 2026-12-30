@@ -38,12 +38,27 @@
     try { localStorage.removeItem(k); } catch (_) {}
   }
 
+  function sanitizeNameList(val) {
+    if (!Array.isArray(val)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const item of val) {
+      if (typeof item !== 'string') continue;
+      const name = item.trim().slice(0, 8);
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        out.push(name);
+      }
+    }
+    return out;
+  }
+
   function getList() {
-    try { return JSON.parse(lsGet(LS.list)) || []; } catch (_) { return []; }
+    try { return sanitizeNameList(JSON.parse(lsGet(LS.list))); } catch (_) { return []; }
   }
 
   function setList(l) {
-    lsSet(LS.list, JSON.stringify(l));
+    lsSet(LS.list, JSON.stringify(sanitizeNameList(l)));
   }
 
   function getLocalProfiles() {
@@ -53,11 +68,21 @@
       if (legacy.length) setLocalProfiles(legacy);
       return legacy;
     }
-    try { return JSON.parse(raw) || []; } catch (_) { return []; }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        setLocalProfiles([]);
+        return [];
+      }
+      return sanitizeNameList(parsed);
+    } catch (_) {
+      setLocalProfiles([]);
+      return [];
+    }
   }
 
   function setLocalProfiles(l) {
-    lsSet(LS.localProfiles, JSON.stringify(l));
+    lsSet(LS.localProfiles, JSON.stringify(sanitizeNameList(l)));
   }
 
   function addLocalProfile(name) {
@@ -76,7 +101,8 @@
   }
 
   function normalizePlayer(raw) {
-    const d = Object.assign(DEF(), raw || {});
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const d = Object.assign(DEF(), src);
     d.runBest = Math.max(0, +d.runBest || 0);
     d.runTotal = Math.max(0, +d.runTotal || 0);
     d.runStage = Math.max(0, Math.min(MAX_STAGE, Math.floor(+d.runStage || 0)));
@@ -88,7 +114,7 @@
     const mapOld = arr => Array.isArray(arr)
       ? [...new Set(arr.map(id => (id === 'legs' || id === 'wings' ? 'final' : id)).filter(id => validIds.has(id)))]
       : [];
-    const p = d.parts && typeof d.parts === 'object' ? d.parts : {};
+    const p = d.parts && typeof d.parts === 'object' && !Array.isArray(d.parts) ? d.parts : {};
     d.parts = {
       gb: mapOld(p.gb),
       wg: mapOld(p.wg)
@@ -107,15 +133,21 @@
       d.quizStage = MAX_STAGE;
       d.parts.wg = SKIN_PARTS.map(x => x.id);
     }
-    d.tutorials = Array.isArray(d.tutorials) ? [...new Set(d.tutorials)] : [];
+    d.tutorials = Array.isArray(d.tutorials) ? [...new Set(d.tutorials.filter(t => typeof t === 'string'))] : [];
     if (!HEROES[d.hero]) d.hero = 'blue';
     if (d.skin !== 'basic' && !d[d.skin]) d.skin = 'basic';
     return d;
   }
 
   function loadPlayer(name) {
+    if (typeof name !== 'string' || !name) return DEF();
     let d = {};
-    try { d = JSON.parse(lsGet(LS.p + name)) || {}; } catch (_) {}
+    try {
+      const parsed = JSON.parse(lsGet(LS.p + name));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) d = parsed;
+    } catch (_) {
+      d = {};
+    }
     return normalizePlayer(d);
   }
 
