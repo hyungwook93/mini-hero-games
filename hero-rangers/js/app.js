@@ -22,9 +22,9 @@
     safeRun(() => HR.quiz && HR.quiz.initQuizEvents());
     safeRun(() => HR.sync && HR.sync.initSyncUI());
 
-    // Render UI first so screen is never blocked by network/sync
+    // Render Title Start Screen first, prepare main UI in background
+    safeRun(() => HR.ui && HR.ui.initTitleScreen());
     safeRun(() => HR.ui && HR.ui.renderMain());
-    safeRun(() => HR.ui && HR.ui.openNameModal());
 
     // Priority-preload only active character & UI cards, trickle-load rest on idle
     setTimeout(() => {

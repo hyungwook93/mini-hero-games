@@ -1,15 +1,73 @@
 (function (HR) {
   'use strict';
 
-  const { $, esc, pick, HEROES, HERO_IDS, ICON, SKIN_NAME, SKIN_PARTS, MAX_STAGE, getSkinName, P, NM, DEF, ac, sfx } = HR;
+  const { $, esc, pick, HEROES, HERO_IDS, ICON, SKIN_NAME, SKIN_PARTS, MAX_STAGE, getAssetKey, getSkinName, P, NM, DEF, ac, sfx } = HR;
   const { getLocalProfiles, addLocalProfile, removeLocalProfile, loadPlayer, save } = HR.storage;
-  const { activeHeroHTML, profileHTML, hudHTML, cardHTML, partIconHTML, robotAssemblySVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
+  const { activeHeroHTML, profileHTML, hudHTML, cardHTML, titleLogoHTML, partIconHTML, robotAssemblySVG, spriteUrl, preloadAsset, getSpriteImg, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
   const { confetti, fxClear } = HR.fx;
 
   let toastTimer = 0;
   const popQ = [];
   let popOpen = false;
   let pickedHeroForNew = 'blue';
+  let runPreviewTimer = 0;
+  let runPreviewFrame = 0;
+  let titleEntered = false;
+
+  function initTitleScreen() {
+    titleEntered = false;
+    const slot = $('#titleLogoSlot');
+    if (slot) slot.innerHTML = titleLogoHTML();
+    const screen = $('#titleScreen');
+    if (!screen) return;
+    const enter = e => {
+      if (e) e.preventDefault();
+      if (titleEntered) return;
+      titleEntered = true;
+      ac();
+      sfx.click();
+      show('main');
+      openNameModal();
+    };
+    screen.onclick = enter;
+    screen.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') enter(e);
+    };
+  }
+
+  function prefersReducedMotion() {
+    return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function stopRunPreview() {
+    if (runPreviewTimer) {
+      clearInterval(runPreviewTimer);
+      runPreviewTimer = 0;
+    }
+  }
+
+  function startRunPreview(selector, hid, sid) {
+    stopRunPreview();
+    if (prefersReducedMotion()) return;
+    const key = getAssetKey(hid, sid);
+    preloadAsset(spriteUrl(key, 'run_01'));
+    preloadAsset(spriteUrl(key, 'run_02'));
+    runPreviewFrame = 0;
+    runPreviewTimer = setInterval(() => {
+      const imgs = document.querySelectorAll(selector);
+      if (!imgs.length) {
+        stopRunPreview();
+        return;
+      }
+      runPreviewFrame = 1 - runPreviewFrame;
+      const state = runPreviewFrame === 0 ? 'run_01' : 'run_02';
+      if (!getSpriteImg(hid, sid, state)) return;
+      const url = spriteUrl(key, state);
+      imgs.forEach(img => {
+        if (img.getAttribute('src') !== url) img.src = url;
+      });
+    }, 220);
+  }
 
   function toast(msg, ms = 1900) {
     const t = $('#toast');
@@ -31,6 +89,7 @@
 
   function show(id) {
     fxClear();
+    if (id !== 'main') stopRunPreview();
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     if (id === 'main') renderMain();
   }
@@ -78,6 +137,9 @@
         <div class="hname">${ICON[id]} ${h.name}<br><small>${h.animal}</small></div>
       </button>`;
     }).join('');
+    if (!$('#nameModal').classList.contains('hidden')) {
+      startRunPreview('#nameHeroPick .hero-btn.sel img.sprite-img', pickedHeroForNew, 'basic');
+    }
   }
 
   function openNameModal() {
@@ -92,6 +154,7 @@
     $('#nameInput').value = '';
     $('#nameClose').classList.toggle('hidden', !P.name);
     $('#nameModal').classList.remove('hidden');
+    startRunPreview('#nameHeroPick .hero-btn.sel img.sprite-img', pickedHeroForNew, 'basic');
     if (!list.length && matchMedia('(pointer:fine)').matches) {
       setTimeout(() => $('#nameInput').focus(), 300);
     }
@@ -118,6 +181,7 @@
     if (P.d.skin !== 'basic' && !P.d[P.d.skin]) P.d.skin = 'basic';
     save();
     $('#nameModal').classList.add('hidden');
+    stopRunPreview();
     $('#nameInput').blur();
     ac();
     sfx.fanfare();
@@ -207,12 +271,12 @@
     const done = !!P.d[s];
     popup({
       art: done ? cardHTML(P.d.hero, s) : robotAssemblySVG(P.d.hero, s, parts),
-      title: `${SKIN_NAME[s]} 조립 현황 (${parts.length}/5)`,
-      text: `${done ? '✨ 5단계 모든 부품을 모아 최종 합체 완성!' : `${isRun ? '🏃 보스전' : '🔢 수학 퀴즈'} 1~5단계를 클리어해 부품을 모아요!`}` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(parts, null, s),
+      title: `${SKIN_NAME[s]} 현황 (${parts.length}/5)`,
+      text: `${done ? '✨ 모든 부품을 모아 출동 대원 완성!' : `${isRun ? '🏃 보스전' : '🔢 수학 퀴즈'}을 클리어해 출동 대원을 해금해요!`}` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(parts, null, s),
       buttons: [
         ...(done
-          ? [{ t: '🤖 바로 입기!', cls: 'go', fn() { equipSkin(s); } }]
-          : [{ t: isRun ? '🏃 보스전 하러 가기!' : '🔢 수학 퀴즈 하러 가기!', cls: 'go', fn: () => openStagePicker(isRun ? 'run' : 'quiz') }]),
+          ? [{ t: '🚀 바로 출동!', cls: 'go', fn() { equipSkin(s); } }]
+          : [{ t: isRun ? '🏃 보스전 하러 가기!' : '🔢 수학 퀴즈 하러 가기!', cls: 'go', fn: () => isRun ? HR.run.start(1) : HR.quiz.startIntro(1) }]),
         { t: '닫기', cls: 'soft' }
       ]
     });
@@ -306,6 +370,9 @@
     if (HR.run && HR.run.isActive() && $('#gIcon')) {
       $('#gIcon').innerHTML = hudHTML(P.d.hero, s);
     }
+    if ($('#main').classList.contains('active') && $('#nameModal').classList.contains('hidden')) {
+      startRunPreview('#skins .skin-btn.sel img.sprite-img, #myHeroCard .mh-svg img.sprite-img', P.d.hero, s);
+    }
     const avatar = profileHTML(P.d.hero, s, 'toast-avatar');
     toast(`${NM()} 대원, ${avatar} <span>${getSkinName(s)} 장착 완료! 😎</span>`, 1600);
   }
@@ -314,8 +381,8 @@
     popup({
       cls: 'unlock',
       art: `<div class="combine-stage">${robotAssemblySVG(P.d.hero, s, 'all', { combine: true })}<div class="combine-flash"></div></div>`,
-      title: `🎉 축하해! <b>${NM()}</b> 대원,<br>최종 로봇 합체 완성!`,
-      text: `5개 부품이 하나로! <b>${SKIN_NAME[s]} 로봇</b> 완성! ✨`,
+      title: `🎉 축하해! <b>${NM()}</b> 대원,<br>최종 출동 대원 완성!`,
+      text: `5개 부품이 하나로! <b>${SKIN_NAME[s]}</b> 출동 준비 완료! ✨`,
       onOpen() { confetti(190); sfx.transform(); setTimeout(() => sfx.fanfare(), 500); },
       buttons: [
         {
@@ -351,7 +418,7 @@
         startAs(e.target.value, true);
       }
     });
-    $('#nameClose').onclick = () => { sfx.click(); $('#nameModal').classList.add('hidden'); };
+    $('#nameClose').onclick = () => { sfx.click(); stopRunPreview(); $('#nameModal').classList.add('hidden'); };
     $('#recent').addEventListener('click', e => {
       const list = getLocalProfiles();
       const del = e.target.closest('[data-del]');
@@ -380,12 +447,12 @@
       sfx.transform();
       equipSkin(s);
     });
-    $('#btnRun').onclick = () => { ac(); sfx.click(); openStagePicker('run'); };
-    $('#btnCard').onclick = () => { ac(); sfx.click(); openStagePicker('quiz'); };
+    $('#btnRun').onclick = () => { ac(); sfx.click(); stopRunPreview(); HR.run.start(1); };
+    $('#btnCard').onclick = () => { ac(); sfx.click(); stopRunPreview(); HR.quiz.startIntro(1); };
   }
 
   HR.ui = {
     toast, praise, show, progressHTML, popup, isPopOpen: () => popOpen,
-    openNameModal, openStagePicker, initMainDeco, renderMain, renderSkins, checkUnlocks, goHome, initUIEvents
+    initTitleScreen, openNameModal, openStagePicker, initMainDeco, renderMain, renderSkins, checkUnlocks, goHome, initUIEvents
   };
 })(window.HR = window.HR || {});

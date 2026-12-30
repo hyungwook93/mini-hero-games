@@ -42,6 +42,10 @@
     return `./assets/ui/${uiType}_${key}.png`;
   }
 
+  function titleLogoUrl() {
+    return './assets/ui/logo_title.png';
+  }
+
   function preloadAsset(url) {
     if (ASSET_CACHE[url]) return ASSET_CACHE[url];
     const entry = { img: null, status: 'loading', url };
@@ -75,6 +79,7 @@
   let _bgQueueStarted = false;
   function preloadPriority(hid, sid) {
     const activeKey = getAssetKey(hid, sid);
+    preloadAsset(titleLogoUrl());
     // 1. Immediately preload all 6 characters' idle.png for character/skin selection
     (ASSET_KEYS || []).forEach(k => preloadAsset(spriteUrl(k, 'idle')));
     // 2. Immediately preload active character's remaining sprites, VFX, and UI icons
@@ -167,6 +172,15 @@
   function cardHTML(hid, sid = 'basic', cls = '') {
     const key = getAssetKey(hid, sid);
     return assetImgHTML(uiUrl('card', key), key + ' card', 'card-img ' + cls, () => activeHeroSVG(hid, sid));
+  }
+
+  function titleLogoHTML(cls = '') {
+    return assetImgHTML(
+      titleLogoUrl(),
+      '미니 선호특공대',
+      'title-logo-img ' + cls,
+      () => '<div class="logo outline"><span class="a">미니</span> <span class="b">선호</span> <span class="c">특공</span><span class="d">대</span></div>'
+    );
   }
 
   function partIconHTML(partId, hid, sid, cls = '') {
@@ -751,9 +765,9 @@ ${eyes}${mouth}<circle cx="31" cy="66" r="2.6" fill="#FFE14D"/><circle cx="69" c
 
   HR.art = {
     FORMS, partHelmet, partChestArmor, partSingleArm, partLegs, partWings, partEmblem,
-    spriteUrl, partUrl, vfxUrl, uiUrl, preloadAsset, preloadCharacter, preloadPriority, preloadAll,
+    spriteUrl, partUrl, vfxUrl, uiUrl, titleLogoUrl, preloadAsset, preloadCharacter, preloadPriority, preloadAll,
     getAssetImg, getSpriteImg, getVfxImg, _onImgError,
-    activeHeroHTML, profileHTML, hudHTML, cardHTML, partIconHTML,
+    activeHeroHTML, profileHTML, hudHTML, cardHTML, titleLogoHTML, partIconHTML,
     heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG,
     villainSVG, boxSVG, heartSVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG,
     skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready

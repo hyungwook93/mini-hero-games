@@ -55,7 +55,7 @@
   }
 
   function start(stageNum) {
-    const st = Math.max(1, Math.min(MAX_STAGE, stageNum || Math.min(MAX_STAGE, P.d.runStage + 1)));
+    const st = Math.max(1, Math.min(MAX_STAGE, stageNum || 1));
     const cfg = RUN_STAGES[st - 1];
     HR.ui.show('run');
     resize();
@@ -409,7 +409,7 @@
         <div class="pop-art">${activeHeroHTML(P.d.hero, P.d.skin, 'victory')}</div>
         <div class="pop-title"><b>${NM()}</b> 대원, ${clearedStage}단계 클리어! 🎉</div>
         <div class="stats">${getSkinName('gb')} 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
-        ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, `${getSkinName('gb')} 합체`, '단계') : ''}
+        ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, `${getSkinName('gb')} 출동 대원`, '단계') : ''}
         <div class="pop-btns">
           ${hasNext ? `<button type="button" class="btn big go" id="roNext">🚀 ${clearedStage + 1}단계 출동!</button>` : ''}
           <button type="button" class="btn big ${hasNext ? 'soft' : 'go'}" id="roAgain">🔄 다시!</button>

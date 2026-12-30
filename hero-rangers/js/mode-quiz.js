@@ -74,7 +74,7 @@
   }
 
   function startIntro(stageNum) {
-    const st = Math.max(1, Math.min(MAX_STAGE, stageNum || Math.min(MAX_STAGE, P.d.quizStage + 1)));
+    const st = Math.max(1, Math.min(MAX_STAGE, stageNum || 1));
     clearTimers();
     HR.ui.show('quiz');
     const h = HEROES[P.d.hero];
@@ -658,7 +658,7 @@
         <div class="pop-art team" style="width:clamp(180px,40vw,280px);margin-top:6px">${HERO_IDS.map(id => activeHeroHTML(id, 'basic', 'victory')).join('')}</div>
         <div class="bigscore">⭐ ${Q.score}점</div>
         <div class="stats">🎁 악당 격파 보너스 +100 · ${getSkinName('wg')} ${P.d.quizStage} / 5단계 완료!</div>
-        ${!P.d.wg ? HR.ui.progressHTML(P.d.quizStage, MAX_STAGE, `${getSkinName('wg')} 합체`, '단계') : ''}
+        ${!P.d.wg ? HR.ui.progressHTML(P.d.quizStage, MAX_STAGE, `${getSkinName('wg')} 출동 대원`, '단계') : ''}
         <div class="pop-btns">
           ${hasNext ? `<button type="button" class="btn big go" id="qbNext">🚀 ${st + 1}단계 출동!</button>` : ''}
           <button type="button" class="btn big ${hasNext ? 'soft' : 'go'}" id="qbAgain">🔄 다시!</button>
