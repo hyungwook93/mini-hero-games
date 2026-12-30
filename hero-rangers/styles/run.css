@@ -1,0 +1,182 @@
+/* ---------- MODE 1: RUN & TRANSFORM ---------- */
+#run {
+  background: #6EC6FF;
+  touch-action: none;
+}
+
+#runCanvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud button {
+  pointer-events: auto;
+}
+
+.hud-l, .hud-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#hearts {
+  display: flex;
+  gap: 3px;
+  background: rgba(255, 255, 255, .85);
+  border: 4px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+#hearts svg {
+  width: clamp(26px, 4.5vw, 40px);
+  height: auto;
+}
+
+#hearts svg.lost {
+  animation: lose .5s;
+}
+
+@keyframes lose {
+  50% { transform: scale(1.5); }
+}
+
+.gauge-wrap {
+  flex: 1;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px 4px 4px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.gicon {
+  width: clamp(30px, 5vw, 40px);
+  height: clamp(30px, 5vw, 40px);
+  flex: none;
+}
+
+.gicon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gauge {
+  flex: 1;
+  height: clamp(18px, 3vw, 26px);
+  background: #E8E2F5;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+}
+
+.gfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: linear-gradient(90deg, #FFE14D, #FFB300);
+  transition: width .2s;
+}
+
+.gticks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent calc(12.5% - 2px),
+    rgba(43, 33, 64, .3) calc(12.5% - 2px),
+    rgba(43, 33, 64, .3) 12.5%
+  );
+}
+
+.gauge.giant .gfill {
+  background: linear-gradient(90deg, #ff5e5e, #ffd23f, #5fe08a, #4fb6ff, #b67cff, #ff5e5e);
+  background-size: 200% 100%;
+  animation: rainbow 1s linear infinite;
+  transition: none;
+}
+
+.gauge.giant .gticks {
+  display: none;
+}
+
+@keyframes rainbow {
+  to { background-position: 200% 0; }
+}
+
+@media (max-width: 600px) {
+  .gauge-wrap {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, .93);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  padding: .4em 1em;
+  font-size: clamp(22px, 4.4vw, 36px);
+  text-align: center;
+  pointer-events: none;
+  animation: hintb 1s ease-in-out infinite;
+  z-index: 4;
+  white-space: nowrap;
+}
+
+.hint small {
+  font-size: .6em;
+  color: #6A5F86;
+}
+
+@keyframes hintb {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.run-controls {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+  z-index: 6;
+}
+
+.move-btn {
+  width: clamp(56px, 11vw, 76px);
+  height: clamp(56px, 11vw, 76px);
+  padding: 0;
+  font-size: clamp(24px, 4.5vw, 34px);
+  background: rgba(255, 255, 255, .86);
+}
