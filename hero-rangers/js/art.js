@@ -75,15 +75,14 @@
   let _bgQueueStarted = false;
   function preloadPriority(hid, sid) {
     const activeKey = getAssetKey(hid, sid);
-    // 1. Immediately preload only the active character's core sprites/VFX/UI
-    ASSET_STATES.forEach(st => preloadAsset(spriteUrl(activeKey, st)));
+    // 1. Immediately preload all 6 characters' idle.png for character/skin selection
+    (ASSET_KEYS || []).forEach(k => preloadAsset(spriteUrl(k, 'idle')));
+    // 2. Immediately preload active character's remaining sprites, VFX, and UI icons
+    ASSET_STATES.forEach(st => { if (st !== 'idle') preloadAsset(spriteUrl(activeKey, st)); });
     preloadAsset(vfxUrl(activeKey));
     preloadAsset(uiUrl('profile', activeKey));
     preloadAsset(uiUrl('hud', activeKey));
-    preloadAsset(uiUrl('card', activeKey));
-    // 2. Preload the 4 starter selection cards for the name modal
-    ['blue_wolf', 'red_eagle', 'pink_rabbit', 'yellow_cheetah'].forEach(k => preloadAsset(uiUrl('card', k)));
-    // 3. Lazily trickle-load remaining characters during idle time
+    // 3. Lazily trickle-load remaining characters' UI cards, parts, and VFX on idle
     if (_bgQueueStarted) return;
     _bgQueueStarted = true;
     const rest = (ASSET_KEYS || []).filter(k => k !== activeKey);

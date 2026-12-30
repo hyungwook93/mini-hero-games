@@ -1,9 +1,9 @@
 (function (HR) {
   'use strict';
 
-  const { $, pick, shuffle, HEROES, HERO_IDS, ATK, MAX_STAGE, QUIZ_MODES, QUIZ_META, MEM_ICONS, getAssetKey, P, NM, ac, sfx } = HR;
+  const { $, pick, shuffle, HEROES, HERO_IDS, ATK, MAX_STAGE, QUIZ_MODES, QUIZ_META, MEM_ICONS, getAssetKey, getSkinName, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { activeHeroHTML, preloadCharacter, spriteUrl, getSpriteImg, villainSVG, skinFX } = HR.art;
+  const { activeHeroHTML, profileHTML, preloadCharacter, spriteUrl, getSpriteImg, villainSVG, skinFX } = HR.art;
   const { fxBurst, confetti, addBolt, addBeam, addProj, addVfxSprite } = HR.fx;
 
   let Q = null;
@@ -630,7 +630,7 @@
   function finishStage() {
     if (!Q || Q.done) return;
     Q.done = true;
-    HR.ui.toast(`🤖 ${NM()} 대원의 최종 필살기!`, 1500);
+    HR.ui.toast(`${profileHTML(P.d.hero, P.d.skin, 'toast-avatar')} <span>${NM()} 대원의 최종 필살기!</span>`, 1500);
     heroAttack(P.d.hero, true);
     qTimeout(() => {
       setQuizHeroPose('victory');
@@ -657,8 +657,8 @@
         <div class="ban-title outline" style="color:#FFD23F"><span style="color:#FF7EBB">${NM()} 대원 최고야!</span><br>${st}단계 클리어! 🎉</div>
         <div class="pop-art team" style="width:clamp(180px,40vw,280px);margin-top:6px">${HERO_IDS.map(id => activeHeroHTML(id, 'basic', 'victory')).join('')}</div>
         <div class="bigscore">⭐ ${Q.score}점</div>
-        <div class="stats">🎁 악당 격파 보너스 +100 · 🤖 화이트-골드 ${P.d.quizStage} / 5단계 완료!</div>
-        ${!P.d.wg ? HR.ui.progressHTML(P.d.quizStage, MAX_STAGE, '화이트-골드 로봇 합체', '단계') : ''}
+        <div class="stats">🎁 악당 격파 보너스 +100 · ${getSkinName('wg')} ${P.d.quizStage} / 5단계 완료!</div>
+        ${!P.d.wg ? HR.ui.progressHTML(P.d.quizStage, MAX_STAGE, `${getSkinName('wg')} 합체`, '단계') : ''}
         <div class="pop-btns">
           ${hasNext ? `<button type="button" class="btn big go" id="qbNext">🚀 ${st + 1}단계 출동!</button>` : ''}
           <button type="button" class="btn big ${hasNext ? 'soft' : 'go'}" id="qbAgain">🔄 다시!</button>

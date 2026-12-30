@@ -177,9 +177,9 @@
 }
 
 .hero-btn .hsvg {
-  width: 84%;
+  width: 86%;
   margin: 0 auto;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1 / 1;
 }
 
 .hero-btn .hsvg svg {
@@ -242,9 +242,9 @@
 }
 
 .skin-btn .ssvg {
-  width: 68%;
+  width: 74%;
   margin: 0 auto;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1 / 1;
 }
 
 .skin-btn .ssvg svg {

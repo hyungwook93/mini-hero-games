@@ -1,9 +1,9 @@
 (function (HR) {
   'use strict';
 
-  const { $, INK, rand, pick, HEROES, MAX_STAGE, getAssetKey, P, NM, ac, sfx } = HR;
+  const { $, INK, rand, pick, HEROES, MAX_STAGE, getAssetKey, getSkinName, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { activeHeroSVG, activeHeroHTML, hudHTML, robotSVG, villainSVG, heartSVG, skinFX, preloadCharacter, getSpriteImg, getVfxImg, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
+  const { activeHeroSVG, activeHeroHTML, profileHTML, hudHTML, robotSVG, villainSVG, heartSVG, skinFX, preloadCharacter, getSpriteImg, getVfxImg, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
   const { drawStar, drawHeart, confetti } = HR.fx;
 
   const rc = $('#runCanvas');
@@ -247,7 +247,7 @@
         sfx.boom();
         updGauge();
         $('#gauge').classList.add('giant');
-        HR.ui.toast(`🤖 ${NM()} 대원, 거대 로봇 필살 반격! 💥`, 1500);
+        HR.ui.toast(`${profileHTML(P.d.hero, P.d.skin, 'toast-avatar')} <span>${NM()} 대원, 필살 반격! 💥</span>`, 1500);
         rtext(R.bossX, R.bossY - 58, '명중! -1❤️', '#FF4F7B');
         for (let k = 0; k < 28; k++) {
           rp(R.bossX, R.bossY, { vx: rand(-320, 320), vy: rand(-320, 320), c: pick(['#FFE14D', '#fff', '#FF8CC6', '#7CCBFF']), s: rand(6, 12), life: .8, max: .8, type: 'star' });
@@ -408,8 +408,8 @@
       $('#runOverBox').innerHTML = `<div class="ban-stars">⭐⭐⭐</div>
         <div class="pop-art">${activeHeroHTML(P.d.hero, P.d.skin, 'victory')}</div>
         <div class="pop-title"><b>${NM()}</b> 대원, ${clearedStage}단계 클리어! 🎉</div>
-        <div class="stats">🤖 골드-블랙 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
-        ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, '골드-블랙 로봇 합체', '단계') : ''}
+        <div class="stats">${getSkinName('gb')} 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
+        ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, `${getSkinName('gb')} 합체`, '단계') : ''}
         <div class="pop-btns">
           ${hasNext ? `<button type="button" class="btn big go" id="roNext">🚀 ${clearedStage + 1}단계 출동!</button>` : ''}
           <button type="button" class="btn big ${hasNext ? 'soft' : 'go'}" id="roAgain">🔄 다시!</button>

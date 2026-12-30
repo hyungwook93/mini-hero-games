@@ -46,7 +46,8 @@
     star: '⭐ 특공대 파워!'
   };
 
-  HR.SKIN_NAME = { basic: '기본 레인저', gb: '검/금 사자', wg: '흰/금 백호' };
+  HR.SKIN_NAME = { basic: '기본 레인저', gb: '검/금 사자', wg: '흰/금 백호', gb_lion: '검/금 사자', wg_white_tiger: '흰/금 백호' };
+  HR.getSkinName = s => HR.SKIN_NAME[s] || HR.SKIN_NAME.basic;
   HR.MAX_STAGE = 5;
   HR.SKIN_PARTS = [
     { id: 'head',  name: '머리(헬멧)',             short: '머리',        stage: 1, icon: '🪖' },
