@@ -1,9 +1,9 @@
 (function (HR) {
   'use strict';
 
-  const { INK, HEROES, SKIN_PARTS, f2 } = HR;
+  const { INK, SKIN_PARTS, f2 } = HR;
   let UID = 0;
-  const _heroCache = {};
+  const _svgCache = {};
   const IMGC = {};
 
   function starPath(cx, cy, R, r, n = 5) {
@@ -16,181 +16,447 @@
     return d + 'Z';
   }
 
-  function emblem(type) {
-    const O = `stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`;
-    if (type === 'bolt') return `<path d="M2,-9 L-6,1.5 L-0.5,1.5 L-3,9.5 L6.5,-2 L1,-2 L4,-9Z" fill="#FFE14D" ${O}/>`;
-    if (type === 'flame') return `<path d="M0,-10 C5,-5 8,-1 7,4 C6,9 -6,9 -7,4 C-8,0 -4,-2 -3,-6 C-2,-3 -1,-3 0,-10Z" fill="#FF8A1F" ${O}/><path d="${starPath(0, 3, 4.6, 2)}" fill="#FFE14D" stroke="${INK}" stroke-width="1"/>`;
-    if (type === 'heart') return `<path d="M-4,-2 C-10,-8 -15,-5 -14,-1 C-12,-1 -11,0 -10,2 C-9,2 -7,2 -5,3Z" fill="#fff" ${O}/><path d="M4,-2 C10,-8 15,-5 14,-1 C12,-1 11,0 10,2 C9,2 7,2 5,3Z" fill="#fff" ${O}/><path d="M0,8 C-9,1 -8,-7 -3.5,-7 C-1.5,-7 0,-5 0,-4 C0,-5 1.5,-7 3.5,-7 C8,-7 9,1 0,8Z" fill="#FF3D7F" ${O}/>`;
-    if (type === 'shield') return `<path d="M0,-9.5 L8.5,-6 C8.5,3 5,7.5 0,10 C-5,7.5 -8.5,3 -8.5,-6Z" fill="#7CCBFF" ${O}/><path d="${starPath(0, 0, 4.6, 2)}" fill="#fff"/>`;
-    return `<path d="${starPath(0, 0, 10, 4.5)}" fill="#FFE14D" ${O}/>`;
+  /* =====================================================================
+     DESIGN SYSTEM PALETTES (6 DISTINCT RANGER FORMS)
+     - Basic 4: blue (Wolf), red (Eagle), pink (Rabbit), yellow (Cheetah)
+     - Special 2: gb (Black & Gold Lion), wg (White & Gold White Tiger)
+     ===================================================================== */
+  const FORMS = {
+    blue: {
+      id: 'blue', animal: 'wolf',
+      armor: '#2575FC', armorHi: '#5CA4FF', armorDk: '#1442A8',
+      suit: '#1E2538', trim: '#FFFFFF', accent: '#5CEBFF', visor: '#101624',
+      visorRim: '#FFFFFF', boot: '#2575FC', bootTrim: '#FFFFFF', glove: '#1E2538'
+    },
+    red: {
+      id: 'red', animal: 'eagle',
+      armor: '#E53935', armorHi: '#FF6B5B', armorDk: '#9B1B1B',
+      suit: '#261D26', trim: '#F5C433', accent: '#FFE14D', visor: '#171522',
+      visorRim: '#F5C433', boot: '#D92B2B', bootTrim: '#F5C433', glove: '#E53935'
+    },
+    pink: {
+      id: 'pink', animal: 'rabbit',
+      armor: '#FF7EC3', armorHi: '#FFB3DC', armorDk: '#D44890',
+      suit: '#3A2E46', trim: '#FFFFFF', accent: '#6FF0CF', visor: '#1D1829',
+      visorRim: '#FFFFFF', boot: '#FF7EC3', bootTrim: '#FFFFFF', glove: '#FFFFFF'
+    },
+    yellow: {
+      id: 'yellow', animal: 'cheetah',
+      armor: '#FFC82E', armorHi: '#FFE57A', armorDk: '#C98A00',
+      suit: '#22242E', trim: '#FFFFFF', accent: '#FFF6A8', visor: '#161822',
+      visorRim: '#FFC82E', boot: '#FFC82E', bootTrim: '#22242E', glove: '#22242E'
+    },
+    gb: {
+      id: 'gb', animal: 'lion',
+      armor: '#12131A', armorHi: '#2C2F3E', armorDk: '#090A0E',
+      suit: '#1A1C24', trim: '#F5C433', accent: '#FFE47A', visor: '#0C0D12',
+      visorRim: '#F5C433', boot: '#12131A', bootTrim: '#F5C433', glove: '#12131A',
+      goldDk: '#B8860B'
+    },
+    wg: {
+      id: 'wg', animal: 'tiger',
+      armor: '#FFFFFF', armorHi: '#FFFFFF', armorDk: '#D9E2EC',
+      suit: '#2A2E35', trim: '#F5C433', accent: '#68F2FF', visor: '#1C2029',
+      visorRim: '#F5C433', boot: '#FFFFFF', bootTrim: '#F5C433', glove: '#FFFFFF',
+      silver: '#D9E2EC'
+    }
+  };
+
+  function resolveFormKey(hid, sid) {
+    if (sid === 'gb') return 'gb';
+    if (sid === 'wg') return 'wg';
+    return FORMS[hid] ? hid : 'blue';
   }
 
-  function heroHead(h, o = {}) {
-    const M = o.main || h.main;
-    const V = o.visor || h.visor;
-    const IN = o.inner || h.inner;
-    const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
-    let ears = '';
-    if (h.ear === 'pointy') ears = `<path d="M24,30 L20,0 L44,18Z" fill="${M}" ${S}/><path d="M76,30 L80,0 L56,18Z" fill="${M}" ${S}/><path d="M27,24 L25,9 L37,18Z" fill="${IN}"/><path d="M73,24 L75,9 L63,18Z" fill="${IN}"/>`;
-    else if (h.ear === 'sleek') ears = `<path d="M27,28 L5,1 L43,16Z" fill="${M}" ${S}/><path d="M73,28 L95,1 L57,16Z" fill="${M}" ${S}/><path d="M28,22 L15,8 L37,17Z" fill="${IN}"/><path d="M72,22 L85,8 L63,17Z" fill="${IN}"/>`;
-    else if (h.ear === 'long') ears = `<ellipse cx="36" cy="6" rx="8.5" ry="22" transform="rotate(-12 36 6)" fill="${M}" ${S}/><ellipse cx="64" cy="6" rx="8.5" ry="22" transform="rotate(12 64 6)" fill="${M}" ${S}/><ellipse cx="36" cy="6" rx="4" ry="15" transform="rotate(-12 36 6)" fill="${IN}"/><ellipse cx="64" cy="6" rx="4" ry="15" transform="rotate(12 64 6)" fill="${IN}"/>`;
-    else ears = `<circle cx="24" cy="19" r="12" fill="${M}" ${S}/><circle cx="76" cy="19" r="12" fill="${M}" ${S}/><circle cx="24" cy="19" r="6" fill="${IN}"/><circle cx="76" cy="19" r="6" fill="${IN}"/>`;
+  /* ================= 1. ANIMAL EMBLEMS (CHEST) ================= */
+  function partEmblem(animal, c) {
+    const O = `stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"`;
+    if (animal === 'wolf') {
+      return `
+        <path d="M-9,-7 L-6,-12 L-2,-7 L2,-7 L6,-12 L9,-7 L10,1 L0,10 L-10,1Z" fill="${c.suit}" ${O}/>
+        <path d="M-7,-3 L-2,-1 L-6,1Z M7,-3 L2,-1 L6,1Z" fill="${c.accent}"/>
+        <path d="M-3,4 L0,7 L3,4" fill="none" stroke="${c.trim}" stroke-width="1.5" stroke-linecap="round"/>`;
+    }
+    if (animal === 'eagle') {
+      return `
+        <path d="M0,-6 L5,-9 L14,-5 L10,2 L12,6 L4,4 L0,10 L-4,4 L-12,6 L-10,2 L-14,-5 L-5,-9Z" fill="${c.trim}" ${O}/>
+        <path d="M0,-8 L3,-3 L0,2 L-3,-3Z" fill="#FFF3B0" stroke="${INK}" stroke-width="1"/>`;
+    }
+    if (animal === 'rabbit') {
+      return `
+        <ellipse cx="-4.5" cy="-9" rx="2.6" ry="6.2" transform="rotate(-10 -4.5 -9)" fill="#fff" ${O}/>
+        <ellipse cx="4.5" cy="-9" rx="2.6" ry="6.2" transform="rotate(10 4.5 -9)" fill="#fff" ${O}/>
+        <circle cx="0" cy="1" r="8.2" fill="#fff" ${O}/>
+        <circle cx="-3" cy="0" r="1.4" fill="${INK}"/><circle cx="3" cy="0" r="1.4" fill="${INK}"/>
+        <ellipse cx="0" cy="2.6" rx="1.5" ry="1.1" fill="#FF6EB4"/>`;
+    }
+    if (animal === 'cheetah') {
+      return `
+        <circle cx="-6.5" cy="-7" r="3" fill="${c.armor}" ${O}/><circle cx="6.5" cy="-7" r="3" fill="${c.armor}" ${O}/>
+        <path d="M-9,-4 Q0,-10 9,-4 L8,4 L0,10 L-8,4Z" fill="${c.armorHi}" ${O}/>
+        <path d="M-4,-1 L-3,6 M4,-1 L3,6" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="-4" cy="-1.5" r="1.3" fill="${INK}"/><circle cx="4" cy="-1.5" r="1.3" fill="${INK}"/>
+        <path d="M-2,3 L0,5 L2,3Z" fill="${INK}"/>`;
+    }
+    if (animal === 'lion') {
+      return `
+        <path d="${starPath(0, 0, 12.5, 9, 8)}" fill="${c.trim}" ${O}/>
+        <path d="M-6,-4 L-4,-8 L0,-5 L4,-8 L6,-4 L6,3 L0,8 L-6,3Z" fill="#FFF3B0" stroke="${INK}" stroke-width="1.4"/>
+        <path d="M-4,-1 L-1,0 L-4,1Z M4,-1 L1,0 L4,1Z" fill="${INK}"/>
+        <path d="M-2,3 L0,5 L2,3Z" fill="${INK}"/>`;
+    }
+    // tiger (White Tiger)
+    return `
+      <path d="M-9,-6 L-6,-10 L-2,-7 L2,-7 L6,-10 L9,-6 L9,3 L0,10 L-9,3Z" fill="#FFFFFF" ${O}/>
+      <path d="M-3,-6 L0,-2 L3,-6 M-8,0 L-4,1 M8,0 L4,1 M-6,4 L-3,4 M6,4 L3,4" stroke="${c.trim}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <circle cx="-3.5" cy="-1" r="1.3" fill="${c.accent}" stroke="${INK}" stroke-width=".7"/>
+      <circle cx="3.5" cy="-1" r="1.3" fill="${c.accent}" stroke="${INK}" stroke-width=".7"/>`;
+  }
 
-    return ears + `<circle cx="50" cy="44" r="30" fill="${M}" ${S}/>
-<ellipse cx="50" cy="54" rx="23" ry="18" fill="${h.fur}" stroke="${INK}" stroke-width="1.5" stroke-opacity=".35"/>
-<rect x="23" y="22" width="54" height="12" rx="6" fill="${V}" ${S}/><rect x="29" y="24.5" width="14" height="3" rx="1.5" fill="#fff" opacity=".85"/>
-<ellipse cx="39.5" cy="51" rx="5.6" ry="7" fill="${INK}"/><circle cx="41.5" cy="48" r="2.4" fill="#fff"/><circle cx="38" cy="54.5" r="1.1" fill="#fff"/>
-<ellipse cx="60.5" cy="51" rx="5.6" ry="7" fill="${INK}"/><circle cx="62.5" cy="48" r="2.4" fill="#fff"/><circle cx="59" cy="54.5" r="1.1" fill="#fff"/>
-<ellipse cx="31.5" cy="59" rx="4.2" ry="2.6" fill="#FF8FAE" opacity=".75"/><ellipse cx="68.5" cy="59" rx="4.2" ry="2.6" fill="#FF8FAE" opacity=".75"/>
-<ellipse cx="50" cy="57.5" rx="2.3" ry="1.6" fill="${INK}"/>
-<path d="M44.5,61 Q50,69 55.5,61Z" fill="#FF6B8A" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  /* ================= 2. HELMET PART (EARS/CREST/MANE + VISOR) ================= */
+  function partHelmet(c, pose = 'idle', sil = false) {
+    const S = sil
+      ? `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`
+      : `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+    if (sil) {
+      return `<g transform="translate(10 0)">
+        <circle cx="50" cy="36" r="28" fill="#DCD6EA" ${S}/>
+        <rect x="27" y="25" width="46" height="16" rx="8" fill="#E9E4F5" ${S}/>
+        <text x="50" y="42" font-size="22" text-anchor="middle" fill="#8D82A8" font-family="Jua,sans-serif">?</text>
+      </g>`;
+    }
+
+    const a = c.animal;
+    let decoBack = '';
+    let decoFront = '';
+    let visor = '';
+
+    if (a === 'wolf') {
+      decoBack = `
+        <path d="M25,26 L18,-2 L43,14Z" fill="${c.armor}" ${S}/>
+        <path d="M75,26 L82,-2 L57,14Z" fill="${c.armor}" ${S}/>
+        <path d="M26,21 L23,6 L37,15Z" fill="${c.suit}"/>
+        <path d="M74,21 L77,6 L63,15Z" fill="${c.suit}"/>`;
+      visor = `
+        <path d="M23,28 L50,36 L77,28 L73,46 Q50,56 27,46Z" fill="${c.visor}" ${S}/>
+        <path d="M24,28 L50,35 L76,28" fill="none" stroke="${c.trim}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M31,34 L45,38 L33,40Z" fill="#fff" opacity=".35"/>`;
+      decoFront = `
+        <path d="M44,18 L50,25 L56,18 L50,21Z" fill="${c.accent}" stroke="${INK}" stroke-width="1.5"/>
+        <path d="M22,36 L27,48 L35,54 L28,56 L20,46Z" fill="${c.trim}" stroke="${INK}" stroke-width="2"/>
+        <path d="M78,36 L73,48 L65,54 L72,56 L80,46Z" fill="${c.trim}" stroke="${INK}" stroke-width="2"/>`;
+    } else if (a === 'eagle') {
+      decoBack = `
+        <path d="M32,14 L22,-6 L42,6 L50,-10 L58,6 L78,-6 L68,14Z" fill="${c.armor}" ${S}/>
+        <path d="M22,26 L8,14 L24,36Z M78,26 L92,14 L76,36Z" fill="${c.trim}" ${S}/>`;
+      visor = `
+        <path d="M22,27 L50,37 L78,27 L72,47 L50,54 L28,47Z" fill="${c.visor}" ${S}/>
+        <path d="M22,27 L50,36 L78,27" fill="none" stroke="${c.trim}" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M44,44 L50,53 L56,44Z" fill="${c.trim}" stroke="${INK}" stroke-width="2"/>`;
+      decoFront = `
+        <path d="M43,16 L50,26 L57,16 L50,12Z" fill="${c.accent}" stroke="${INK}" stroke-width="1.8"/>`;
+    } else if (a === 'rabbit') {
+      decoBack = `
+        <ellipse cx="34" cy="-2" rx="9" ry="24" transform="rotate(-11 34 -2)" fill="${c.armor}" ${S}/>
+        <ellipse cx="66" cy="-2" rx="9" ry="24" transform="rotate(11 66 -2)" fill="${c.armor}" ${S}/>
+        <ellipse cx="34" cy="-1" rx="4.5" ry="16" transform="rotate(-11 34 -1)" fill="#FFE6F3"/>
+        <ellipse cx="66" cy="-1" rx="4.5" ry="16" transform="rotate(11 66 -1)" fill="#FFE6F3"/>`;
+      visor = `
+        <rect x="24" y="27" width="52" height="21" rx="10.5" fill="${c.visor}" ${S}/>
+        <rect x="27" y="29" width="46" height="17" rx="8.5" fill="none" stroke="${c.trim}" stroke-width="2.2"/>
+        <ellipse cx="36" cy="34" rx="7" ry="2.6" fill="#fff" opacity=".55"/>`;
+      decoFront = `
+        <circle cx="50" cy="18" r="4.2" fill="${c.accent}" stroke="${INK}" stroke-width="1.8"/>
+        <ellipse cx="31" cy="50" rx="4" ry="2.3" fill="#FFB3DC"/>
+        <ellipse cx="69" cy="50" rx="4" ry="2.3" fill="#FFB3DC"/>`;
+    } else if (a === 'cheetah') {
+      decoBack = `
+        <circle cx="25" cy="15" r="11" fill="${c.armor}" ${S}/>
+        <circle cx="75" cy="15" r="11" fill="${c.armor}" ${S}/>
+        <circle cx="25" cy="15" r="5" fill="${c.suit}"/>
+        <circle cx="75" cy="15" r="5" fill="${c.suit}"/>`;
+      visor = `
+        <path d="M23,28 Q50,35 77,28 L73,46 Q50,55 27,46Z" fill="${c.visor}" ${S}/>
+        <path d="M26,31 L42,35 M74,31 L58,35" stroke="${c.accent}" stroke-width="2.8" stroke-linecap="round"/>`;
+      decoFront = `
+        <circle cx="42" cy="16" r="2.5" fill="${c.suit}"/><circle cx="58" cy="16" r="2.5" fill="${c.suit}"/>
+        <circle cx="50" cy="13" r="2.8" fill="${c.suit}"/><circle cx="34" cy="21" r="2.1" fill="${c.suit}"/><circle cx="66" cy="21" r="2.1" fill="${c.suit}"/>
+        <path d="M36,46 L39,55 M64,46 L61,55" stroke="${c.suit}" stroke-width="2.5" stroke-linecap="round"/>`;
+    } else if (a === 'lion') {
+      // Black & Gold Lion mane framing helmet
+      decoBack = `
+        <path d="M14,38 L6,22 L20,18 L18,2 L34,8 L50,-8 L66,8 L82,2 L80,18 L94,22 L86,38 L92,50 L76,56 L24,56 L8,50Z" fill="${c.trim}" ${S}/>
+        <path d="M22,22 L21,6 L37,14Z M78,22 L79,6 L63,14Z" fill="${c.armor}" ${S}/>`;
+      visor = `
+        <path d="M24,28 L50,36 L76,28 L72,46 Q50,55 28,46Z" fill="${c.visor}" stroke="${c.trim}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M32,37 L44,40 L34,42Z M68,37 L56,40 L66,42Z" fill="${c.accent}"/>`;
+      decoFront = `
+        <path d="M44,17 L50,25 L56,17 L50,13Z" fill="${c.trim}" stroke="${INK}" stroke-width="1.8"/>`;
+    } else {
+      // White & Gold White Tiger
+      decoBack = `
+        <path d="M24,24 L19,0 L42,13Z" fill="#FFFFFF" ${S}/>
+        <path d="M76,24 L81,0 L58,13Z" fill="#FFFFFF" ${S}/>
+        <path d="M25,19 L24,7 L36,14Z M75,19 L76,7 L64,14Z" fill="${c.trim}"/>`;
+      visor = `
+        <path d="M24,28 L50,35 L76,28 L72,46 Q50,55 28,46Z" fill="${c.visor}" stroke="${c.trim}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M28,36 Q50,42 72,36" fill="none" stroke="${c.accent}" stroke-width="2.6" stroke-linecap="round"/>`;
+      decoFront = `
+        <path d="M43,12 L50,20 L57,12 M47,20 L50,25 L53,20" fill="none" stroke="${c.trim}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22,34 L30,36 M22,42 L29,43 M78,34 L70,36 M78,42 L71,43" stroke="${c.trim}" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+
+    // Pose expression overlay on visor
+    let expr = '';
+    if (pose === 'hit') {
+      expr = `
+        <path d="M33,35 L43,40 L33,45 M67,35 L57,40 L67,45" fill="none" stroke="#FFE14D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M84,12 L94,4 L90,16 L98,16 L86,24" fill="#FFE14D" stroke="${INK}" stroke-width="1.8"/>`;
+    } else if (pose === 'attack' || pose === 'victory') {
+      expr = `<path d="M31,34 L45,38 L33,41Z M69,34 L55,38 L67,41Z" fill="${c.accent}" opacity=".9"/>`;
+    }
+
+    return `<g transform="translate(10 0)">
+      ${decoBack}
+      <circle cx="50" cy="36" r="28" fill="${c.armor}" ${S}/>
+      <path d="M28,22 Q50,12 72,22" fill="none" stroke="${c.armorHi}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M36,56 Q50,62 64,56 L60,62 Q50,66 40,62Z" fill="${c.trim}" stroke="${INK}" stroke-width="2"/>
+      ${visor}
+      ${decoFront}
+      ${expr}
+    </g>`;
+  }
+
+  /* ================= 3. CHEST ARMOR & BELT ================= */
+  function partChestArmor(c, sil = false) {
+    const S = sil
+      ? `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`
+      : `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+    const bodyFill = sil ? '#DCD6EA' : c.armor;
+    const suitFill = sil ? '#CFC7E2' : c.suit;
+    const trimFill = sil ? '#E6E0F2' : c.trim;
+    const accFill = sil ? '#E9E4F5' : c.accent;
+
+    let extraDecal = '';
+    if (!sil && c.animal === 'tiger') {
+      extraDecal = `<path d="M36,75 L44,78 M84,75 L76,78 M36,88 L43,89 M84,88 L77,89" stroke="${c.trim}" stroke-width="2.4" stroke-linecap="round"/>`;
+    } else if (!sil && c.animal === 'cheetah') {
+      extraDecal = `<path d="M36,72 L45,80 L38,88 M84,72 L75,80 L82,88" fill="none" stroke="${c.suit}" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+
+    return `<g>
+      <rect x="51" y="56" width="18" height="10" rx="3" fill="${suitFill}" ${S}/>
+      <path d="M33,64 L87,64 L83,104 L37,104Z" fill="${suitFill}" ${S}/>
+      <path d="M31,64 Q60,58 89,64 L84,96 Q60,104 36,96Z" fill="${bodyFill}" ${S}/>
+      <path d="M39,69 L81,69 L77,92 Q60,98 43,92Z" fill="${trimFill}" opacity="${sil ? '.5' : '.22'}"/>
+      ${extraDecal}
+      <g transform="translate(60 80)">${sil ? '<circle r="10" fill="#E6E0F2" stroke="#8D82A8" stroke-width="2"/>' : partEmblem(c.animal, c)}</g>
+      <!-- Belt & Glowing Buckle -->
+      <rect x="34" y="96" width="52" height="9" rx="4" fill="${trimFill}" ${S}/>
+      <path d="M52,95 L68,95 L65,107 L60,110 L55,107Z" fill="${suitFill}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M55,97 L65,97 L63,104 L60,106 L57,104Z" fill="${accFill}"/>
+    </g>`;
+  }
+
+  /* ================= 4. ARMS & SHOULDERS ================= */
+  function armPoseTransforms(pose) {
+    if (pose === 'run1')    return { l: 'rotate(38 33 70)',  r: 'rotate(-42 87 70)' };
+    if (pose === 'run2')    return { l: 'rotate(-38 33 70)', r: 'rotate(42 87 70)' };
+    if (pose === 'jump')    return { l: 'rotate(55 33 70)',  r: 'rotate(-135 87 70)' };
+    if (pose === 'attack')  return { l: 'rotate(45 33 70)',  r: 'rotate(-92 87 70) translate(0 4)' };
+    if (pose === 'hit')     return { l: 'rotate(75 33 70)',  r: 'rotate(-70 87 70)' };
+    if (pose === 'victory') return { l: 'rotate(142 33 70)', r: 'rotate(-138 87 70)' };
+    return { l: 'rotate(12 33 70)', r: 'rotate(-12 87 70)' };
+  }
+
+  function partSingleArm(side, c, pose = 'idle', sil = false) {
+    const isLeft = side === 'left'; // viewer's left = character's right arm (rarm)
+    const S = sil
+      ? `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`
+      : `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+    const tr = armPoseTransforms(pose)[isLeft ? 'l' : 'r'];
+    const sx = isLeft ? 28 : 92;
+    const ax = isLeft ? 19 : 86;
+    const gx = isLeft ? 24 : 96;
+    const armFill = sil ? '#DCD6EA' : c.suit;
+    const padFill = sil ? '#CFC7E2' : c.armor;
+    const trimFill = sil ? '#E6E0F2' : c.trim;
+    const gloveFill = sil ? '#DCD6EA' : c.glove;
+
+    let shoulder = `<ellipse cx="${sx}" cy="68" rx="12" ry="9" fill="${padFill}" ${S}/>`;
+    if (!sil && c.animal === 'eagle') {
+      shoulder = isLeft
+        ? `<path d="M36,64 L12,56 L18,74 L35,74Z" fill="${c.trim}" ${S}/>`
+        : `<path d="M84,64 L108,56 L102,74 L85,74Z" fill="${c.trim}" ${S}/>`;
+    } else if (!sil && (c.animal === 'lion' || c.animal === 'tiger')) {
+      shoulder = `<ellipse cx="${sx}" cy="68" rx="13" ry="9.5" fill="${c.trim}" ${S}/><circle cx="${sx}" cy="68" r="4" fill="${c.armor}"/>`;
+    }
+
+    let claws = '';
+    if (!sil && c.animal === 'lion') {
+      claws = `<path d="M${gx - 5},107 L${gx - 8},114 M${gx},108 L${gx},116 M${gx + 5},107 L${gx + 8},114" stroke="${c.trim}" stroke-width="2.6" stroke-linecap="round"/>`;
+    } else if (!sil && c.animal === 'tiger') {
+      claws = `<path d="M${ax + 2},86 L${ax + 12},88 M${ax + 2},92 L${ax + 12},94" stroke="${c.trim}" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+
+    return `<g transform="${tr}">
+      <rect x="${ax}" y="68" width="14" height="30" rx="7" fill="${armFill}" ${S}/>
+      <rect x="${ax - 1}" y="82" width="16" height="14" rx="5" fill="${padFill}" ${S}/>
+      <rect x="${ax - 1}" y="91" width="16" height="4" rx="2" fill="${trimFill}"/>
+      <circle cx="${gx}" cy="101" r="8.5" fill="${gloveFill}" ${S}/>
+      ${claws}
+      ${shoulder}
+    </g>`;
+  }
+
+  /* ================= 5. LEGS & BOOTS ================= */
+  function legPoseTransforms(pose) {
+    if (pose === 'run1')    return { l: 'rotate(34 48 104)',  r: 'rotate(-36 72 104)' };
+    if (pose === 'run2')    return { l: 'rotate(-34 48 104)', r: 'rotate(36 72 104)' };
+    if (pose === 'jump')    return { l: 'rotate(24 48 104) translate(0 -5)', r: 'rotate(-28 72 104) translate(0 -8)' };
+    if (pose === 'attack')  return { l: 'rotate(28 48 104)',  r: 'rotate(-22 72 104)' };
+    if (pose === 'hit')     return { l: 'rotate(-16 48 104)', r: 'rotate(18 72 104)' };
+    if (pose === 'victory') return { l: 'rotate(10 48 104)',  r: 'rotate(-10 72 104)' };
+    return { l: '', r: '' };
+  }
+
+  function partLegs(c, pose = 'idle', sil = false) {
+    const S = sil
+      ? `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`
+      : `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+    const tr = legPoseTransforms(pose);
+    const suitFill = sil ? '#CFC7E2' : c.suit;
+    const bootFill = sil ? '#DCD6EA' : c.boot;
+    const trimFill = sil ? '#E6E0F2' : c.bootTrim;
+
+    const leg = (x, fx, isLeft) => {
+      let extra = '';
+      if (!sil && c.animal === 'eagle') {
+        const wx = isLeft ? x - 6 : x + 18;
+        extra = `<path d="M${wx},124 L${wx + (isLeft ? -8 : 8)},116 L${wx + (isLeft ? -3 : 3)},128Z" fill="${c.trim}" stroke="${INK}" stroke-width="1.8"/>`;
+      } else if (!sil && c.animal === 'rabbit') {
+        extra = `<rect x="${fx - 1}" y="131" width="24" height="5" rx="2.5" fill="${c.accent}" stroke="${INK}" stroke-width="1.6"/>`;
+      }
+      return `
+        <rect x="${x}" y="102" width="15" height="24" rx="5" fill="${suitFill}" ${S}/>
+        <rect x="${x - 1}" y="114" width="17" height="14" rx="5" fill="${bootFill}" ${S}/>
+        <rect x="${x + 1}" y="114" width="13" height="4.5" rx="2" fill="${trimFill}"/>
+        <rect x="${fx}" y="124" width="22" height="12" rx="6" fill="${bootFill}" ${S}/>
+        ${extra}`;
+    };
+
+    return `<g>
+      <g transform="${tr.l}">${leg(41, 36, true)}</g>
+      <g transform="${tr.r}">${leg(64, 62, false)}</g>
+    </g>`;
+  }
+
+  /* ================= 6. WINGS / AURA BACK LAYER ================= */
+  function partWings(c, pose = 'idle', sil = false) {
+    const S = sil
+      ? `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`
+      : `stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"`;
+    const fill = sil ? '#CFC7E2' : c.trim;
+    if (c.animal === 'tiger') {
+      const w = `<path d="M34,76 C12,64 -2,46 2,26 C12,35 22,38 30,42 C20,46 15,52 17,58 C24,57 30,60 33,65Z" fill="${fill}" ${S}/>`;
+      return w + `<g transform="translate(120 0) scale(-1 1)">${w}</g>`;
+    }
+    if (c.animal === 'lion') {
+      const f = `<path d="M34,74 L8,44 L16,80 L4,84 L28,92Z" fill="${fill}" ${S}/>`;
+      return f + `<g transform="translate(120 0) scale(-1 1)">${f}</g>`;
+    }
+    if (c.animal === 'eagle' && (pose === 'jump' || pose === 'attack' || pose === 'victory')) {
+      const ew = `<path d="M34,74 L4,46 L14,68 L6,76 L28,84Z" fill="#FF8A1F" stroke="${INK}" stroke-width="2.5"/>`;
+      return ew + `<g transform="translate(120 0) scale(-1 1)">${ew}</g>`;
+    }
+    return '';
+  }
+
+  /* ================= COMPOSED RANGER SVGs ================= */
+  function buildRangerSVG(formKey, o = {}) {
+    const pose = o.pose || 'idle';
+    const key = `${formKey}_${pose}_${o.w || ''}`;
+    if (_svgCache[key]) return _svgCache[key];
+    const c = FORMS[formKey] || FORMS.blue;
+    const W = o.w ? ` width="${o.w}" height="${Math.round(o.w * 154 / 120)}"` : '';
+    const lean = pose === 'attack' ? 'rotate(8 60 88)' : (pose === 'hit' ? 'rotate(-10 60 88)' : '');
+    let fxOverlay = '';
+    if (pose === 'attack') {
+      fxOverlay = `<path d="M98,66 L118,62 L106,72 L120,76 L98,78Z" fill="${c.accent}" stroke="${INK}" stroke-width="1.5" opacity=".9"/>`;
+    } else if (pose === 'victory') {
+      fxOverlay = `
+        <path d="${starPath(14, 24, 7, 3)}" fill="${c.accent}" stroke="${INK}" stroke-width="1.2"/>
+        <path d="${starPath(106, 20, 8, 3.5)}" fill="#FFE14D" stroke="${INK}" stroke-width="1.2"/>`;
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 120 156"${W}>
+      <g transform="${lean}">
+        ${partWings(c, pose, false)}
+        ${partLegs(c, pose, false)}
+        ${partSingleArm('left', c, pose, false)}
+        ${partSingleArm('right', c, pose, false)}
+        ${partChestArmor(c, false)}
+        ${partHelmet(c, pose, false)}
+        ${fxOverlay}
+      </g>
+    </svg>`;
+    _svgCache[key] = svg;
+    return svg;
   }
 
   function heroSVG(id, o = {}) {
-    const key = id + (o.w || '');
-    if (_heroCache[key]) return _heroCache[key];
-    const h = HEROES[id];
-    const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
-    const W = o.w ? ` width="${o.w}" height="${Math.round(o.w * 1.34)}"` : '';
-    const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 100 134"${W}>
-<rect x="35" y="97" width="13" height="16" rx="5" fill="${h.dark}" ${S}/><rect x="52" y="97" width="13" height="16" rx="5" fill="${h.dark}" ${S}/>
-<rect x="32" y="107" width="17" height="9" rx="4.5" fill="#fff" ${S}/><rect x="51" y="107" width="17" height="9" rx="4.5" fill="#fff" ${S}/>
-<ellipse cx="26" cy="85" rx="7" ry="11" transform="rotate(25 26 85)" fill="${h.main}" ${S}/><ellipse cx="74" cy="85" rx="7" ry="11" transform="rotate(-25 74 85)" fill="${h.main}" ${S}/>
-<circle cx="22" cy="94" r="5.5" fill="#fff" ${S}/><circle cx="78" cy="94" r="5.5" fill="#fff" ${S}/>
-<rect x="29" y="68" width="42" height="36" rx="15" fill="${h.main}" ${S}/>
-<rect x="30.5" y="94" width="39" height="6" rx="3" fill="${h.belt}" stroke="${INK}" stroke-width="2"/><rect x="45" y="93" width="10" height="8" rx="2" fill="#FFF3B0" stroke="${INK}" stroke-width="2"/>
-${h.shoulder ? `<ellipse cx="32" cy="73" rx="10" ry="6.5" fill="${h.shoulder}" ${S}/><ellipse cx="68" cy="73" rx="10" ry="6.5" fill="${h.shoulder}" ${S}/>` : ''}
-<g transform="translate(50 84.5)"><circle r="9.5" fill="#fff" stroke="${INK}" stroke-width="2"/><g transform="scale(.85)">${emblem(h.emblem)}</g></g>
-${heroHead(h)}
-</svg>`;
-    _heroCache[key] = s;
-    return s;
-  }
-
-  function heroFaceSVG(id) {
-    const h = HEROES[id] || HEROES.blue;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -14 92 92">${heroHead(h)}</svg>`;
-  }
-
-  function activeHeroSVG(hid, sid, o = {}) {
-    if (sid && sid !== 'basic') return robotSVG(hid, sid, o);
-    return heroSVG(hid, o);
-  }
-
-  function skinColors(hid, sid) {
-    const h = HEROES[hid];
-    const u = 'g' + (UID++);
-    const gold = `<linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6B0"/><stop offset=".45" stop-color="#FFD23F"/><stop offset="1" stop-color="#D99A00"/></linearGradient>`;
-    if (sid === 'gb') return { defs: gold, body: '#2B2B33', dark: '#141418', acc: `url(#${u}a)`, accFlat: '#FFD23F', visor: '#FFD23F', plate: '#18181E', emb: '#33333D', light: '#FFE14D', wings: 'fin' };
-    if (sid === 'wg') return { defs: gold + `<linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F6F2EA"/><stop offset="1" stop-color="#DED6C4"/></linearGradient>`, body: `url(#${u}b)`, dark: '#CFC4AC', acc: `url(#${u}a)`, accFlat: '#FFD23F', visor: '#FFD23F', plate: '#FFFFFF', emb: '#FFFDF6', light: '#FFD23F', wings: 'gold' };
-    return { defs: `<linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEBBCB"/></linearGradient>`, body: h.main, dark: h.dark, acc: `url(#${u}a)`, accFlat: '#DDE5EE', visor: h.visor, plate: h.light, emb: '#FFFFFF', light: '#FFFFFF', wings: 'fin' };
-  }
-
-  function skinFX(hid, sid) {
-    if (sid === 'gb') return { c1: '#FFD23F', c2: '#2B2B33', glow: 'rgba(255,210,63,' };
-    if (sid === 'wg') return { c1: '#FFFFFF', c2: '#FFD23F', glow: 'rgba(255,240,170,' };
-    const m = HEROES[hid].main;
-    const r = parseInt(m.slice(1, 3), 16);
-    const g = parseInt(m.slice(3, 5), 16);
-    const b = parseInt(m.slice(5, 7), 16);
-    return { c1: m, c2: '#FFFFFF', glow: `rgba(${r},${g},${b},` };
+    return buildRangerSVG(resolveFormKey(id, 'basic'), o);
   }
 
   function robotSVG(hid, sid, o = {}) {
-    const h = HEROES[hid];
-    const s = skinColors(hid, sid);
-    const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
-    const W = o.w ? ` width="${o.w}" height="${Math.round(o.w * 152 / 120)}"` : '';
-    let back = '';
-    if (s.wings === 'gold') {
-      const wing = `<path d="M36,74 C14,62 0,44 3,24 C13,33 22,36 31,40 C20,43 15,49 16,55 C24,54 30,57 34,62 C27,64 26,68 27,71Z" fill="${s.acc}" ${S}/><path d="M29,45 C21,47 13,42 8,34 M30,57 C23,59 18,57 14,53" fill="none" stroke="${INK}" stroke-width="2" opacity=".45"/>`;
-      back = wing + `<g transform="translate(120 0) scale(-1 1)">${wing}</g>`;
-    } else {
-      const fin = `<path d="M34,70 L12,44 L19,80Z" fill="${s.acc}" ${S}/>`;
-      back = fin + `<g transform="translate(120 0) scale(-1 1)">${fin}</g>`;
-    }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -12 120 152"${W}><defs>${s.defs}</defs>${back}
-<rect x="40" y="104" width="16" height="22" rx="5" fill="${s.dark}" ${S}/><rect x="64" y="104" width="16" height="22" rx="5" fill="${s.dark}" ${S}/>
-<rect x="33" y="121" width="27" height="13" rx="6.5" fill="${s.acc}" ${S}/><rect x="60" y="121" width="27" height="13" rx="6.5" fill="${s.acc}" ${S}/>
-<rect x="12" y="70" width="17" height="32" rx="8" fill="${s.body}" ${S}/><rect x="91" y="70" width="17" height="32" rx="8" fill="${s.body}" ${S}/>
-<circle cx="20.5" cy="105" r="10" fill="${s.acc}" ${S}/><circle cx="99.5" cy="105" r="10" fill="${s.acc}" ${S}/>
-<rect x="50" y="52" width="20" height="12" rx="3" fill="${s.dark}" ${S}/>
-<rect x="27" y="60" width="66" height="50" rx="16" fill="${s.body}" ${S}/>
-<rect x="39" y="67" width="42" height="30" rx="10" fill="${s.plate}" stroke="${INK}" stroke-width="2.5"/>
-<g transform="translate(60 82)"><circle r="11.5" fill="${s.emb}" stroke="${s.acc}" stroke-width="3.5"/><circle r="13.3" fill="none" stroke="${INK}" stroke-width="1.5"/>${emblem(h.emblem)}</g>
-<rect x="29" y="99" width="62" height="8" rx="4" fill="${s.acc}" stroke="${INK}" stroke-width="2.5"/>
-<circle cx="40" cy="103" r="2.2" fill="${s.light}" stroke="${INK}" stroke-width="1"/><circle cx="80" cy="103" r="2.2" fill="${s.light}" stroke="${INK}" stroke-width="1"/>
-<circle cx="26" cy="66" r="13" fill="${s.acc}" ${S}/><circle cx="94" cy="66" r="13" fill="${s.acc}" ${S}/>
-<path d="${starPath(26, 66, 5, 2.2)}" fill="${s.light}" opacity=".9"/><path d="${starPath(94, 66, 5, 2.2)}" fill="${s.light}" opacity=".9"/>
-<g transform="translate(22 2) scale(.76)">${heroHead(h, { main: s.body, visor: s.visor, inner: s.accFlat })}</g>
-</svg>`;
+    return buildRangerSVG(resolveFormKey(hid, sid), o);
   }
 
+  function activeHeroSVG(hid, sid, o = {}) {
+    return buildRangerSVG(resolveFormKey(hid, sid), o);
+  }
+
+  function heroFaceSVG(id, sid = 'basic') {
+    const fk = resolveFormKey(id, sid);
+    const key = 'face_' + fk;
+    if (_svgCache[key]) return _svgCache[key];
+    const c = FORMS[fk];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -14 104 94">${partHelmet(c, 'idle', false)}</svg>`;
+    _svgCache[key] = svg;
+    return svg;
+  }
+
+  /* ================= 5-PART MODULAR ASSEMBLY & COMBINE SVG ================= */
   function robotAssemblySVG(hid, sid, unlocked, o = {}) {
-    const h = HEROES[hid];
-    const s = skinColors(hid, sid);
+    const fk = resolveFormKey(hid, sid);
+    const c = FORMS[fk];
     const set = unlocked === 'all' ? new Set(SKIN_PARTS.map(p => p.id)) : new Set(unlocked || []);
     const has = id => set.has(id);
-    const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
-    const SL = `stroke="#8D82A8" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"`;
-    const sil = { body: '#DCD6EA', dark: '#C9C1DC', acc: '#CFC7E2', accFlat: '#CFC7E2', visor: '#E9E4F5', plate: '#D2CAE4', emb: '#E6E0F2', light: '#EFEAF8' };
-    const partStyle = id => has(id) ? { c: s, st: S, op: '1' } : { c: sil, st: SL, op: '.58' };
     const cls = id => o.combine ? ` class="c-part-${id}"` : '';
     const hasFinal = has('final');
-    const pw = partStyle('final');
-    const pl = partStyle('final');
-    const pr = partStyle('rarm');
-    const pa = partStyle('larm');
-    const pb = partStyle('body');
-    const ph = partStyle('head');
 
-    let wingsBack = '';
-    if (s.wings === 'gold') {
-      const wing = `<path d="M36,74 C14,62 0,44 3,24 C13,33 22,36 31,40 C20,43 15,49 16,55 C24,54 30,57 34,62 C27,64 26,68 27,71Z" fill="${pw.c.acc}" ${pw.st}/>`;
-      wingsBack = wing + `<g transform="translate(120 0) scale(-1 1)">${wing}</g>`;
-    } else {
-      const fin = `<path d="M34,70 L12,44 L19,80Z" fill="${pw.c.acc}" ${pw.st}/>`;
-      wingsBack = fin + `<g transform="translate(120 0) scale(-1 1)">${fin}</g>`;
-    }
-
-    const headInner = has('head')
-      ? heroHead(h, { main: s.body, visor: s.visor, inner: s.accFlat })
-      : `<circle cx="50" cy="44" r="30" fill="${sil.body}" ${SL}/><rect x="23" y="22" width="54" height="12" rx="6" fill="${sil.visor}" ${SL}/><text x="50" y="54" font-size="24" text-anchor="middle" fill="#8D82A8" font-family="Jua,sans-serif">?</text>`;
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -12 120 152"><defs>${s.defs}</defs>
-<g${cls('wings')} opacity="${pw.op}">${wingsBack}</g>
-<g${cls('legs')} opacity="${pl.op}">
-  <rect x="40" y="104" width="16" height="22" rx="5" fill="${pl.c.dark}" ${pl.st}/><rect x="64" y="104" width="16" height="22" rx="5" fill="${pl.c.dark}" ${pl.st}/>
-  <rect x="33" y="121" width="27" height="13" rx="6.5" fill="${pl.c.acc}" ${pl.st}/><rect x="60" y="121" width="27" height="13" rx="6.5" fill="${pl.c.acc}" ${pl.st}/>
-</g>
-<g${cls('rarm')} opacity="${pr.op}">
-  <rect x="12" y="70" width="17" height="32" rx="8" fill="${pr.c.body}" ${pr.st}/>
-  <circle cx="20.5" cy="105" r="10" fill="${pr.c.acc}" ${pr.st}/>
-  <circle cx="26" cy="66" r="13" fill="${pr.c.acc}" ${pr.st}/>
-  ${has('rarm') ? `<path d="${starPath(26, 66, 5, 2.2)}" fill="${s.light}" opacity=".9"/>` : ''}
-</g>
-<g${cls('larm')} opacity="${pa.op}">
-  <rect x="91" y="70" width="17" height="32" rx="8" fill="${pa.c.body}" ${pa.st}/>
-  <circle cx="99.5" cy="105" r="10" fill="${pa.c.acc}" ${pa.st}/>
-  <circle cx="94" cy="66" r="13" fill="${pa.c.acc}" ${pa.st}/>
-  ${has('larm') ? `<path d="${starPath(94, 66, 5, 2.2)}" fill="${s.light}" opacity=".9"/>` : ''}
-</g>
-<g${cls('body')} opacity="${pb.op}">
-  <rect x="50" y="52" width="20" height="12" rx="3" fill="${pb.c.dark}" ${pb.st}/>
-  <rect x="27" y="60" width="66" height="50" rx="16" fill="${pb.c.body}" ${pb.st}/>
-  <rect x="39" y="67" width="42" height="30" rx="10" fill="${pb.c.plate}" ${pb.st}/>
-  <rect x="29" y="99" width="62" height="8" rx="4" fill="${pb.c.acc}" ${pb.st}/>
-  ${has('body') ? `<circle cx="40" cy="103" r="2.2" fill="${s.light}" stroke="${INK}" stroke-width="1"/><circle cx="80" cy="103" r="2.2" fill="${s.light}" stroke="${INK}" stroke-width="1"/>` : ''}
-</g>
-<g${cls('wings')} opacity="${pw.op}" transform="translate(60 82)">
-  <circle r="11.5" fill="${pw.c.emb}" stroke="${pw.c.acc}" stroke-width="3.5"/>
-  <circle r="13.3" fill="none" stroke="${hasFinal ? INK : '#8D82A8'}" stroke-width="1.5"/>
-  ${hasFinal ? emblem(h.emblem) : ''}
-</g>
-<g${cls('head')} opacity="${ph.op}" transform="translate(22 2) scale(.76)">${headInner}</g>
-</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 120 156">
+      <g${cls('wings')} opacity="${hasFinal ? '1' : '.52'}">${partWings(c, 'idle', !hasFinal)}</g>
+      <g${cls('legs')} opacity="${hasFinal ? '1' : '.52'}">${partLegs(c, 'idle', !hasFinal)}</g>
+      <g${cls('rarm')} opacity="${has('rarm') ? '1' : '.52'}">${partSingleArm('left', c, 'idle', !has('rarm'))}</g>
+      <g${cls('larm')} opacity="${has('larm') ? '1' : '.52'}">${partSingleArm('right', c, 'idle', !has('larm'))}</g>
+      <g${cls('body')} opacity="${has('body') ? '1' : '.52'}">${partChestArmor(c, !has('body'))}</g>
+      <g${cls('head')} opacity="${has('head') ? '1' : '.52'}">${partHelmet(c, 'idle', !has('head'))}</g>
+    </svg>`;
   }
 
+  /* ================= CHARACTER / SKIN VFX PALETTES ================= */
+  function skinFX(hid, sid) {
+    const fk = resolveFormKey(hid, sid);
+    if (fk === 'gb') return { type: 'lion', c1: '#F5C433', c2: '#12131A', glow: 'rgba(245,196,51,' };
+    if (fk === 'wg') return { type: 'tiger', c1: '#FFFFFF', c2: '#F5C433', glow: 'rgba(255,244,180,' };
+    if (fk === 'red') return { type: 'eagle', c1: '#FF6B3D', c2: '#FFE14D', glow: 'rgba(255,107,61,' };
+    if (fk === 'pink') return { type: 'rabbit', c1: '#FF7EC3', c2: '#6FF0CF', glow: 'rgba(255,126,195,' };
+    if (fk === 'yellow') return { type: 'cheetah', c1: '#FFD23F', c2: '#FFF6A8', glow: 'rgba(255,210,63,' };
+    return { type: 'wolf', c1: '#5CEBFF', c2: '#2575FC', glow: 'rgba(92,235,255,' };
+  }
+
+  /* ================= VILLAIN, ITEMS & WORLD ART ================= */
   function villainSVG(mood = 'n', o = {}) {
     const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
     const W = o.w ? ` width="${o.w}" height="${o.w}"` : '';
@@ -314,8 +580,9 @@ ${eyes}${mouth}<circle cx="31" cy="66" r="2.6" fill="#FFE14D"/><circle cx="69" c
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   HR.art = {
-    heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG, villainSVG, boxSVG,
-    heartSVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG,
+    FORMS, partHelmet, partChestArmor, partSingleArm, partLegs, partWings, partEmblem,
+    heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG,
+    villainSVG, boxSVG, heartSVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG,
     skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready
   };
 })(window.HR = window.HR || {});

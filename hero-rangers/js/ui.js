@@ -75,7 +75,7 @@
       const h = HEROES[id];
       return `<button type="button" class="hero-btn ${pickedHeroForNew === id ? 'sel' : ''}" data-id="${id}" style="--c:${h.main};--cd:${h.dark};--cl:${h.light}">
         <div class="hsvg">${heroSVG(id)}</div>
-        <div class="hname">${ICON[id]} ${h.name}</div>
+        <div class="hname">${ICON[id]} ${h.name}<br><small>${h.animal}</small></div>
       </button>`;
     }).join('');
   }
@@ -86,7 +86,7 @@
     $('#recent').innerHTML = list.map((n, i) => {
       const d = loadPlayer(n);
       const hid = HEROES[d.hero] ? d.hero : 'blue';
-      return `<button type="button" class="rbtn" data-i="${i}"><span class="rh">${heroFaceSVG(hid)}</span>${esc(n)}<span class="rdel" data-del="${i}" aria-label="지우기">✖</span></button>`;
+      return `<button type="button" class="rbtn" data-i="${i}"><span class="rh">${heroFaceSVG(hid, d.skin)}</span>${esc(n)}<span class="rdel" data-del="${i}" aria-label="지우기">✖</span></button>`;
     }).join('');
     renderNameHeroPick();
     $('#nameInput').value = '';
@@ -146,7 +146,7 @@
   function renderMain() {
     const hid = HEROES[P.d.hero] ? P.d.hero : 'blue';
     const h = HEROES[hid];
-    $('#mainFace').innerHTML = heroFaceSVG(hid);
+    $('#mainFace').innerHTML = heroFaceSVG(hid, P.d.skin);
     $('#mainName').textContent = P.name || '꼬마';
     $('#sRun').textContent = P.d.runStage;
     $('#sCard').textContent = P.d.quizStage;
@@ -156,15 +156,16 @@
     card.style.setProperty('--cd', h.dark);
     card.style.setProperty('--cl', h.light);
     const skinLabel = SKIN_NAME[P.d.skin] || SKIN_NAME.basic;
+    const badgeIcon = P.d.skin === 'gb' ? '🦁' : (P.d.skin === 'wg' ? '🐯' : ICON[hid]);
     card.innerHTML = `
-      <div class="mh-svg">${activeHeroSVG(hid, P.d.skin)}</div>
+      <div class="mh-svg">${activeHeroSVG(hid, P.d.skin, { pose: 'idle' })}</div>
       <div class="mh-info">
-        <div class="mh-name">${ICON[hid]} ${h.name} 히어로</div>
-        <div class="mh-sub">${NM()} 대원의 전속 파트너 · 🤖 ${skinLabel} 장착 중!</div>
+        <div class="mh-name">${badgeIcon} ${h.name} (${h.animal})</div>
+        <div class="mh-sub">${NM()} 대원 · ${skinLabel} 장착 중!</div>
       </div>`;
 
     renderSkins();
-    $('#runIcon').innerHTML = activeHeroSVG(hid, P.d.skin);
+    $('#runIcon').innerHTML = activeHeroSVG(hid, P.d.skin, { pose: 'run1' });
   }
 
   function renderSkins() {

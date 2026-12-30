@@ -197,6 +197,31 @@
       } else if (p.type === 'star') {
         drawStar(c, x, y, 16, 7, p.spin, p.c, 2.5);
         FX.parts.push({ type: 'spark', x, y, vx: 0, vy: 0, g: 0, drag: 1, life: .35, max: .35, c: p.c, s: 5 });
+      } else if (p.type === 'claw') {
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.atan2(p.y1 - p.y0, p.x1 - p.x0));
+        c.lineCap = 'round';
+        [-11, 0, 11].forEach(off => {
+          c.lineWidth = 7;
+          c.strokeStyle = p.c2 || '#F5C433';
+          c.beginPath(); c.moveTo(-22, off); c.quadraticCurveTo(0, off - 6, 20, off); c.stroke();
+          c.lineWidth = 3;
+          c.strokeStyle = '#FFFFFF';
+          c.beginPath(); c.moveTo(-18, off); c.quadraticCurveTo(0, off - 5, 16, off); c.stroke();
+        });
+        c.restore();
+        FX.parts.push({ type: 'star', x, y, vx: rand(-40, 40), vy: rand(-40, 40), g: 0, drag: .94, life: .35, max: .35, c: p.c || '#F5C433', s: 6 });
+      } else if (p.type === 'ring') {
+        c.save();
+        c.translate(x, y);
+        c.rotate(p.spin);
+        c.lineWidth = 5;
+        c.strokeStyle = p.c || '#FF7EC3';
+        c.beginPath(); c.ellipse(0, 0, 22, 11, 0, 0, Math.PI * 2); c.stroke();
+        drawStar(c, 0, 0, 11, 5, -p.spin, '#6FF0CF', 2);
+        c.restore();
+        FX.parts.push({ type: 'star', x, y, vx: rand(-30, 30), vy: rand(-30, 30), g: 0, drag: .95, life: .35, max: .35, c: '#FFB3DC', s: 5 });
       }
 
       if (k >= 1) {

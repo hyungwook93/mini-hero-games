@@ -501,8 +501,15 @@
     };
   }
 
+  function setQuizHeroPose(pose) {
+    const svgEl = $('#qheroSvg');
+    if (svgEl) svgEl.innerHTML = activeHeroSVG(P.d.hero, P.d.skin, { pose: pose || 'idle' });
+  }
+
   function handleWrong(isPrac) {
     sfx.miss();
+    setQuizHeroPose('hit');
+    qTimeout(() => setQuizHeroPose('idle'), 550);
     if (isPrac) { HR.ui.toast('괜찮아! 👇 화살표가 가리키는 답을 눌러 봐!', 1400); return; }
     Q.combo = 0;
     updHUD();
@@ -534,7 +541,17 @@
 
   function heroAttack(kind, big) {
     const hero = $('#qhero');
-    if (hero) { hero.classList.add('atk-anim'); qTimeout(() => hero.classList.remove('atk-anim'), 750); }
+    const atkKey = P.d.skin !== 'basic' ? P.d.skin : kind;
+    const tag = $('#qheroTag');
+    if (tag) tag.textContent = ATK[atkKey] || ATK[kind];
+    setQuizHeroPose('attack');
+    if (hero) {
+      hero.classList.add('atk-anim');
+      qTimeout(() => {
+        hero.classList.remove('atk-anim');
+        if (Q && !Q.done) setQuizHeroPose('idle');
+      }, 750);
+    }
     const A = $('#qhero').getBoundingClientRect();
     const B = $('#bossSvg').getBoundingClientRect();
     const x0 = A.left + A.width * .72;
@@ -543,8 +560,8 @@
     const y1 = B.top + B.height * .5;
     let first = true;
     const hit = () => { bossHit(first); first = false; };
+    const s = skinFX(P.d.hero, P.d.skin);
     if (big) {
-      const s = skinFX(P.d.hero, P.d.skin);
       sfx.zap();
       sfx.transform();
       addBeam(x0, y0, x1, y1, s.c1, s.c2, 1.0);
@@ -552,17 +569,22 @@
       qTimeout(() => bossHit(false), 650);
       return;
     }
-    if (kind === 'blue') {
-      for (let i = 0; i < 3; i++) qTimeout(() => { addBolt(x0, y0, x1, y1); sfx.zap(); hit(); }, i * 140);
+    if (s.type === 'lion' || s.type === 'tiger') {
+      sfx.whoosh();
+      sfx.zap();
+      for (let i = 0; i < 2; i++) {
+        addProj({ x0, y0, x1, y1, t: 0, dur: .48, delay: i * .14, type: 'claw', arc: -18 - i * 16, c: s.c1, c2: s.type === 'lion' ? '#F5C433' : '#68F2FF', onHit: hit });
+      }
+    } else if (kind === 'blue') {
+      for (let i = 0; i < 3; i++) qTimeout(() => { addBolt(x0, y0, x1, y1, '#5CEBFF'); sfx.zap(); hit(); }, i * 140);
     } else if (kind === 'red') {
       sfx.whoosh();
-      for (let i = 0; i < 3; i++) addProj({ x0, y0, x1, y1, t: 0, dur: .48, delay: i * .12, type: 'fire', arc: -25 - i * 18, c: '#FF8A1F', onHit: hit });
+      for (let i = 0; i < 3; i++) addProj({ x0, y0, x1, y1, t: 0, dur: .48, delay: i * .12, type: 'fire', arc: -25 - i * 18, c: '#FF6B3D', onHit: hit });
     } else if (kind === 'pink') {
       sfx.whoosh();
-      for (let i = 0; i < 4; i++) addProj({ x0, y0, x1, y1, t: 0, dur: .52, delay: i * .09, type: i % 2 ? 'heart' : 'wind', wave: 26, arc: -18, c: i % 4 < 2 ? '#6FF0CF' : '#FF7EBB', onHit: hit });
+      for (let i = 0; i < 4; i++) addProj({ x0, y0, x1, y1, t: 0, dur: .52, delay: i * .09, type: i % 2 ? 'ring' : 'star', wave: 24, arc: -18, c: i % 2 ? '#FF7EC3' : '#6FF0CF', onHit: hit });
     } else {
-      sfx.whoosh();
-      addProj({ x0, y0, x1, y1, t: 0, dur: .55, delay: 0, type: 'shield', arc: -40, c: '#7CCBFF', onHit: () => { hit(); fxBurst(x1, y1, 22, ['#7CCBFF', '#FFE14D', '#fff'], 380, 'star'); } });
+      for (let i = 0; i < 3; i++) qTimeout(() => { addBolt(x0, y0, x1, y1, '#FFD23F'); sfx.zap(); hit(); }, i * 130);
     }
   }
 
@@ -593,6 +615,7 @@
     HR.ui.toast(`🤖 ${NM()} 대원의 최종 필살기!`, 1500);
     heroAttack(P.d.hero, true);
     qTimeout(() => {
+      setQuizHeroPose('victory');
       const b = $('#bossSvg');
       clearTimeout(bossTimer);
       b.innerHTML = villainSVG('k', { boss: true });

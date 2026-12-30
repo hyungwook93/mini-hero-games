@@ -61,9 +61,11 @@
     resize();
     keys.left = false;
     keys.right = false;
-    img('h_' + P.d.hero, () => heroSVG(P.d.hero, { w: 300 }));
-    img('act_' + P.d.hero + '_' + P.d.skin, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300 }));
-    img('rb_' + P.d.hero + P.d.skin, () => robotSVG(P.d.hero, P.d.skin, { w: 300 }));
+    const poses = ['idle', 'run1', 'run2', 'jump', 'attack', 'hit', 'victory'];
+    poses.forEach(pose => {
+      img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
+    });
+    img('rb_' + P.d.hero + P.d.skin + '_attack', () => robotSVG(P.d.hero, P.d.skin, { w: 300, pose: 'attack' }));
     img('vil_n', () => villainSVG('n', { w: 220, boss: true }));
     img('vil_h', () => villainSVG('h', { w: 220, boss: true }));
     img('vil_k', () => villainSVG('k', { w: 220, boss: true }));
@@ -403,7 +405,7 @@
       if (!R || !R.over) return;
       const hasNext = clearedStage < MAX_STAGE;
       $('#runOverBox').innerHTML = `<div class="ban-stars">⭐⭐⭐</div>
-        <div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
+        <div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin, { pose: 'victory' })}</div>
         <div class="pop-title"><b>${NM()}</b> 대원, ${clearedStage}단계 클리어! 🎉</div>
         <div class="stats">🤖 골드-블랙 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
         ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, '골드-블랙 로봇 합체', '단계') : ''}
@@ -444,7 +446,7 @@
     $('#gauge').classList.remove('giant');
     setTimeout(() => {
       if (!R || !R.over) return;
-      $('#runOverBox').innerHTML = `<div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
+      $('#runOverBox').innerHTML = `<div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin, { pose: 'hit' })}</div>
         <div class="pop-title">아깝다! <b>${NM()}</b> 대원, 다시 도전! 💪</div>
         <div class="stats">투사체를 피하고 코인을 모으면 거대 로봇으로 반격해요!</div>
         <div class="pop-btns">
@@ -639,7 +641,7 @@
       c.beginPath();
       c.arc(R.px, py - 95, 130 * pr, 0, 7);
       c.fill();
-      const im = img('rb_' + P.d.hero + P.d.skin, () => robotSVG(P.d.hero, P.d.skin, { w: 300 }));
+      const im = img('rb_' + P.d.hero + P.d.skin + '_attack', () => robotSVG(P.d.hero, P.d.skin, { w: 300, pose: 'attack' }));
       if (ready(im)) c.drawImage(im, R.px - 75, py - 183, 150, 190);
       if (R.attackBeam > 0) {
         const x0 = R.px + 42;
@@ -661,16 +663,20 @@
       }
     } else {
       if (R.inv > 0 && Math.floor(R.inv * 12) % 2 === 0) return;
-      const isSkin = P.d.skin && P.d.skin !== 'basic';
-      const im = img('act_' + P.d.hero + '_' + P.d.skin, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300 }));
-      const w = isSkin ? 78 : 72;
-      const h = isSkin ? 99 : 96.5;
+      let pose = 'idle';
+      if (R.cleared) pose = 'victory';
+      else if (R.inv > 1.0) pose = 'hit';
+      else if (R.alt > 4) pose = 'jump';
+      else if (R.started) pose = Math.floor(R.t * 7.5) % 2 === 0 ? 'run1' : 'run2';
+      const im = img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
+      const w = 78;
+      const h = 100;
       c.save();
       c.translate(R.px, py);
-      const tilt = R.alt > 0 ? Math.max(-.3, Math.min(.3, -R.v / 2600)) : 0;
+      const tilt = R.alt > 0 ? Math.max(-.26, Math.min(.26, -R.v / 2800)) : 0;
       c.rotate(tilt);
-      const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 16)) * -4.5;
-      if (ready(im)) c.drawImage(im, -w / 2, -h + 3 + bob, w, h);
+      const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 16)) * -4;
+      if (ready(im)) c.drawImage(im, -w / 2, -h + 4 + bob, w, h);
       c.restore();
     }
   }

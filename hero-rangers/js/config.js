@@ -16,24 +16,26 @@
   };
 
   HR.HEROES = {
-    blue:   { name: '블루',   power: '번개', main: '#3D8BFF', dark: '#1D5FD1', light: '#CFE4FF', visor: '#FFFFFF', belt: '#1D5FD1', ear: 'pointy', emblem: 'bolt',   fur: '#FFF1DE', inner: '#FFB3C7' },
-    red:    { name: '레드',   power: '불꽃', main: '#FF5252', dark: '#C62828', light: '#FFD6D1', visor: '#FFE9A8', belt: '#FFD23F', ear: 'sleek',  emblem: 'flame',  fur: '#FFF1DE', inner: '#FFD0A0' },
-    pink:   { name: '핑크',   power: '바람', main: '#FF7EBB', dark: '#D9488F', light: '#FFDDEE', visor: '#6FF0CF', belt: '#D9488F', ear: 'long',   emblem: 'heart',  fur: '#FFF6F0', inner: '#FFC0DA' },
-    yellow: { name: '옐로우', power: '방패', main: '#FFD23F', dark: '#D9A300', light: '#FFF4C2', visor: '#D6F2FF', belt: '#E8A800', ear: 'round',  emblem: 'shield', fur: '#FFF1DE', inner: '#FFB07A', shoulder: '#7CCBFF' }
+    blue:   { name: '블루',   animal: '늑대',   power: '번개', main: '#2575FC', dark: '#1442A8', light: '#CFE6FF', visor: '#131826', accent: '#5CEBFF', belt: '#E4EEF8', ear: 'wolf',    emblem: 'wolf' },
+    red:    { name: '레드',   animal: '독수리', power: '불꽃', main: '#E53935', dark: '#9B1B1B', light: '#FFD8D2', visor: '#1B1822', accent: '#FFD23F', belt: '#FFD23F', ear: 'eagle',   emblem: 'eagle' },
+    pink:   { name: '핑크',   animal: '토끼',   power: '점프', main: '#FF6EB4', dark: '#C8377E', light: '#FFE0F0', visor: '#1C1726', accent: '#6FF0CF', belt: '#FFFFFF', ear: 'rabbit',  emblem: 'rabbit' },
+    yellow: { name: '옐로우', animal: '치타',   power: '스피드', main: '#FFC82E', dark: '#C98A00', light: '#FFF4C2', visor: '#191B24', accent: '#FFF6A8', belt: '#2A2E35', ear: 'cheetah', emblem: 'cheetah' }
   };
 
   HR.HERO_IDS = ['blue', 'red', 'pink', 'yellow'];
-  HR.ICON = { blue: '⚡', red: '🔥', pink: '💨', yellow: '🛡️', robot: '🤖', star: '⭐' };
+  HR.ICON = { blue: '🐺', red: '🦅', pink: '🐰', yellow: '🐆', robot: '🤖', star: '⭐' };
   HR.ATK = {
-    blue: '⚡ 번개 빔!',
-    red: '🔥 불꽃 펀치!',
-    pink: '💨 회오리 바람!',
-    yellow: '🛡️ 방패 돌진!',
-    robot: '🤖 로봇 레이저!',
-    star: '⭐ 팀 스타 파워!'
+    blue: '⚡ 블루 번개 펀치!',
+    red: '🔥 레드 이글 파이어!',
+    pink: '💖 핑크 스타 링!',
+    yellow: '⚡ 옐로우 치타 대시!',
+    gb: '🦁 골드 라이온 클로!',
+    wg: '🐯 화이트 타이거 클로!',
+    robot: '🤖 필살 신수 빔!',
+    star: '⭐ 특공대 파워!'
   };
 
-  HR.SKIN_NAME = { basic: '기본 로봇', gb: '골드-블랙', wg: '화이트-골드' };
+  HR.SKIN_NAME = { basic: '기본 레인저', gb: '검/금 사자', wg: '흰/금 백호' };
   HR.MAX_STAGE = 5;
   HR.SKIN_PARTS = [
     { id: 'head',  name: '머리(헬멧)',             short: '머리',        stage: 1, icon: '🪖' },
