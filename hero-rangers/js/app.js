@@ -26,6 +26,15 @@
     safeRun(() => HR.ui && HR.ui.renderMain());
     safeRun(() => HR.ui && HR.ui.openNameModal());
 
+    // Priority-preload only active character & UI cards, trickle-load rest on idle
+    setTimeout(() => {
+      safeRun(() => {
+        if (HR.art && HR.art.preloadPriority) {
+          HR.art.preloadPriority(HR.P.d.hero, HR.P.d.skin);
+        }
+      });
+    }, 150);
+
     // Background GitHub pull after initial paint
     setTimeout(() => {
       if (HR.sync && HR.sync.pull) {

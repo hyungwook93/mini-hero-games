@@ -3,7 +3,7 @@
 
   const { $, esc, pick, HEROES, HERO_IDS, ICON, SKIN_NAME, SKIN_PARTS, MAX_STAGE, P, NM, DEF, ac, sfx } = HR;
   const { getLocalProfiles, addLocalProfile, removeLocalProfile, loadPlayer, save } = HR.storage;
-  const { heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
+  const { activeHeroHTML, profileHTML, hudHTML, cardHTML, partIconHTML, robotAssemblySVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG } = HR.art;
   const { confetti, fxClear } = HR.fx;
 
   let toastTimer = 0;
@@ -73,8 +73,8 @@
   function renderNameHeroPick() {
     $('#nameHeroPick').innerHTML = HERO_IDS.map(id => {
       const h = HEROES[id];
-      return `<button type="button" class="hero-btn ${pickedHeroForNew === id ? 'sel' : ''}" data-id="${id}" style="--c:${h.main};--cd:${h.dark};--cl:${h.light}">
-        <div class="hsvg">${heroSVG(id)}</div>
+      return `<button type="button" class="hero-btn card-pick ${pickedHeroForNew === id ? 'sel' : ''}" data-id="${id}" style="--c:${h.main};--cd:${h.dark};--cl:${h.light}">
+        <div class="hsvg">${cardHTML(id, 'basic')}</div>
         <div class="hname">${ICON[id]} ${h.name}<br><small>${h.animal}</small></div>
       </button>`;
     }).join('');
@@ -86,7 +86,7 @@
     $('#recent').innerHTML = list.map((n, i) => {
       const d = loadPlayer(n);
       const hid = HEROES[d.hero] ? d.hero : 'blue';
-      return `<button type="button" class="rbtn" data-i="${i}"><span class="rh">${heroFaceSVG(hid, d.skin)}</span>${esc(n)}<span class="rdel" data-del="${i}" aria-label="지우기">✖</span></button>`;
+      return `<button type="button" class="rbtn" data-i="${i}"><span class="rh">${profileHTML(hid, d.skin)}</span>${esc(n)}<span class="rdel" data-del="${i}" aria-label="지우기">✖</span></button>`;
     }).join('');
     renderNameHeroPick();
     $('#nameInput').value = '';
@@ -146,7 +146,7 @@
   function renderMain() {
     const hid = HEROES[P.d.hero] ? P.d.hero : 'blue';
     const h = HEROES[hid];
-    $('#mainFace').innerHTML = heroFaceSVG(hid, P.d.skin);
+    $('#mainFace').innerHTML = profileHTML(hid, P.d.skin);
     $('#mainName').textContent = P.name || '꼬마';
     $('#sRun').textContent = P.d.runStage;
     $('#sCard').textContent = P.d.quizStage;
@@ -158,29 +158,29 @@
     const skinLabel = SKIN_NAME[P.d.skin] || SKIN_NAME.basic;
     const badgeIcon = P.d.skin === 'gb' ? '🦁' : (P.d.skin === 'wg' ? '🐯' : ICON[hid]);
     card.innerHTML = `
-      <div class="mh-svg">${activeHeroSVG(hid, P.d.skin, { pose: 'idle' })}</div>
+      <div class="mh-svg">${activeHeroHTML(hid, P.d.skin, 'idle')}</div>
       <div class="mh-info">
         <div class="mh-name">${badgeIcon} ${h.name} (${h.animal})</div>
         <div class="mh-sub">${NM()} 대원 · ${skinLabel} 장착 중!</div>
       </div>`;
 
     renderSkins();
-    $('#runIcon').innerHTML = activeHeroSVG(hid, P.d.skin, { pose: 'run1' });
+    $('#runIcon').innerHTML = activeHeroHTML(hid, P.d.skin, 'run_01');
   }
 
   function renderSkins() {
     $('#skins').innerHTML = ['basic', 'gb', 'wg'].map(s => {
       if (s === 'basic') {
-        return `<button type="button" class="skin-btn ${P.d.skin === 'basic' ? 'sel' : ''}" data-s="basic"><div class="ssvg">${robotSVG(P.d.hero, 'basic')}</div><div class="sname">${SKIN_NAME.basic}</div><div class="sprog">언제나 출동!</div></button>`;
+        return `<button type="button" class="skin-btn ${P.d.skin === 'basic' ? 'sel' : ''}" data-s="basic"><div class="ssvg">${cardHTML(P.d.hero, 'basic')}</div><div class="sname">${SKIN_NAME.basic}</div><div class="sprog">언제나 출동!</div></button>`;
       }
       const unlocked = !!P.d[s];
       const parts = P.d.parts && P.d.parts[s] ? P.d.parts[s] : [];
       const stageCleared = s === 'gb' ? P.d.runStage : P.d.quizStage;
       const pct = Math.min(100, Math.round(stageCleared / MAX_STAGE * 100));
-      const svg = unlocked ? robotSVG(P.d.hero, s) : robotAssemblySVG(P.d.hero, s, parts);
+      const art = unlocked ? cardHTML(P.d.hero, s) : robotAssemblySVG(P.d.hero, s, parts);
       return `<button type="button" class="skin-btn ${P.d.skin === s ? 'sel' : ''} ${unlocked ? '' : 'locked'}" data-s="${s}">
         <span class="sinspect" data-inspect="${s}" title="조립 현황 크게 보기">🔍</span>
-        <div class="ssvg">${svg}</div>
+        <div class="ssvg">${art}</div>
         ${unlocked ? '' : '<div class="lock">🧩</div>'}
         <div class="sname">${SKIN_NAME[s]}</div>
         <div class="sprog">
@@ -191,11 +191,12 @@
     }).join('');
   }
 
-  function partsChecklistHTML(parts, newId) {
+  function partsChecklistHTML(parts, newId, skinKey) {
     const set = new Set(parts || []);
     return `<div class="parts-grid">${SKIN_PARTS.map(sp => {
       const on = set.has(sp.id);
-      return `<div class="part-chip ${on ? 'on' : ''} ${newId === sp.id ? 'new' : ''}">${on ? '✅' : '⬜'} ${sp.icon} ${sp.short}<br><small>${sp.stage}단계</small></div>`;
+      const pImg = skinKey ? `<div class="part-thumb">${partIconHTML(sp.id, P.d.hero, skinKey)}</div>` : '';
+      return `<div class="part-chip ${on ? 'on' : ''} ${newId === sp.id ? 'new' : ''}">${pImg}${on ? '✅' : '⬜'} ${sp.short}<br><small>${sp.stage}단계</small></div>`;
     }).join('')}</div>`;
   }
 
@@ -205,9 +206,9 @@
     const parts = P.d.parts[s] || [];
     const done = !!P.d[s];
     popup({
-      art: done ? robotSVG(P.d.hero, s) : robotAssemblySVG(P.d.hero, s, parts),
+      art: done ? cardHTML(P.d.hero, s) : robotAssemblySVG(P.d.hero, s, parts),
       title: `${SKIN_NAME[s]} 조립 현황 (${parts.length}/5)`,
-      text: `${done ? '✨ 5단계 모든 부품을 모아 최종 합체 완성!' : `${isRun ? '🏃 보스전' : '🔢 수학 퀴즈'} 1~5단계를 클리어해 부품을 모아요!`}` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(parts),
+      text: `${done ? '✨ 5단계 모든 부품을 모아 최종 합체 완성!' : `${isRun ? '🏃 보스전' : '🔢 수학 퀴즈'} 1~5단계를 클리어해 부품을 모아요!`}` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(parts, null, s),
       buttons: [
         ...(done
           ? [{ t: '🤖 바로 입기!', cls: 'go', fn() { equipSkin(s); } }]
@@ -221,6 +222,7 @@
     const isRun = mode === 'run';
     const cleared = isRun ? P.d.runStage : P.d.quizStage;
     const nextStage = Math.min(MAX_STAGE, cleared + 1);
+    const skinKey = isRun ? 'gb' : 'wg';
     const grid = `<div class="stage-grid">${SKIN_PARTS.map(sp => {
       const st = sp.stage;
       const isClr = st <= cleared;
@@ -228,14 +230,14 @@
       const isLock = st > nextStage;
       const cls = isClr ? 'cleared' : (isNext ? 'next' : 'locked');
       return `<button type="button" class="stage-btn ${cls}" data-st="${st}" ${isLock ? 'disabled' : ''}>
-        <span>${isClr ? '⭐' : (isLock ? '🔒' : sp.icon)}</span>
+        <span class="st-icon">${isClr ? '⭐' : (isLock ? '🔒' : partIconHTML(sp.id, P.d.hero, skinKey))}</span>
         <b>${st}단계</b>
         <small>${sp.short}</small>
       </button>`;
     }).join('')}</div>`;
 
     popup({
-      art: isRun ? activeHeroSVG(P.d.hero, P.d.skin) : mathIconSVG(),
+      art: isRun ? activeHeroHTML(P.d.hero, P.d.skin, 'idle') : mathIconSVG(),
       title: isRun ? '🏃 보스전 단계 선택' : '🔢 수학 퀴즈 단계 선택',
       text: `단계를 클리어하면 로봇 부품을 얻어요!${grid}`,
       onOpen() {
@@ -289,7 +291,7 @@
       cls: 'unlock',
       art: robotAssemblySVG(P.d.hero, s, partsSnap),
       title: `🧩 ${SKIN_NAME[s]} <b>[${sp.short}]</b> 부품 획득!`,
-      text: `${sp.icon} <b>${sp.name}</b>이(가) 조립되었어요! (${partsSnap.length} / 5 부품)` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(partsSnap, sp.id),
+      text: `${sp.icon} <b>${sp.name}</b>이(가) 조립되었어요! (${partsSnap.length} / 5 부품)` + progressHTML(cur, MAX_STAGE, '', '단계') + partsChecklistHTML(partsSnap, sp.id, s),
       onOpen() { confetti(65); sfx.part(); },
       buttons: [{ t: '멋져! 👍', cls: 'go' }]
     });
@@ -302,7 +304,7 @@
     save();
     renderMain();
     if (HR.run && HR.run.isActive() && $('#gIcon')) {
-      $('#gIcon').innerHTML = robotSVG(P.d.hero, s);
+      $('#gIcon').innerHTML = hudHTML(P.d.hero, s);
     }
     toast(`${NM()} 대원, 🤖 ${SKIN_NAME[s]} 장착 완료! 😎`, 1400);
   }

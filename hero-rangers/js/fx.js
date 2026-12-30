@@ -6,7 +6,7 @@
   const fctx = fx ? fx.getContext('2d') : null;
   let fxDpr = 1;
 
-  const FX = { parts: [], projs: [], bolts: [], beams: [], running: false, last: 0, rafId: 0 };
+  const FX = { parts: [], projs: [], bolts: [], beams: [], vfxSprites: [], running: false, last: 0, rafId: 0 };
 
   function clearCanvas() {
     if (!fx || !fctx) return;
@@ -40,6 +40,7 @@
     FX.projs.length = 0;
     FX.bolts.length = 0;
     FX.beams.length = 0;
+    FX.vfxSprites.length = 0;
     clearCanvas();
   }
 
@@ -148,6 +149,29 @@
 
   function addProj(p) {
     FX.projs.push(p);
+    fxStart();
+  }
+
+  function addVfxSprite(x, y, hid, sid, o = {}) {
+    const im = HR.art && HR.art.getVfxImg ? HR.art.getVfxImg(hid, sid) : null;
+    if (!im) {
+      const s = HR.art && HR.art.skinFX ? HR.art.skinFX(hid, sid) : { c1: '#FFE14D', c2: '#fff' };
+      fxBurst(x, y, 10, [s.c1, s.c2, '#fff'], 240, 'star');
+      return;
+    }
+    if (FX.vfxSprites.length >= 3) FX.vfxSprites.shift();
+    FX.vfxSprites.push({
+      im,
+      x,
+      y,
+      size: o.size || 126,
+      life: o.dur || .42,
+      max: o.dur || .42,
+      rot: o.rot || rand(-.3, .3),
+      vr: o.vr || rand(-1.2, 1.2),
+      scale0: o.scale0 || .5,
+      scale1: o.scale1 || 1.2
+    });
     fxStart();
   }
 
@@ -331,7 +355,24 @@
       c.globalAlpha = 1;
     }
 
-    if (FX.parts.length || FX.projs.length || FX.bolts.length || FX.beams.length) {
+    for (let i = FX.vfxSprites.length - 1; i >= 0; i--) {
+      const v = FX.vfxSprites[i];
+      v.life -= dt;
+      if (v.life <= 0) { FX.vfxSprites.splice(i, 1); continue; }
+      const p = 1 - v.life / v.max;
+      const sc = v.scale0 + (v.scale1 - v.scale0) * Math.min(1, p * 1.4);
+      const al = p < .65 ? 1 : Math.max(0, (1 - p) / .35);
+      v.rot += v.vr * dt;
+      c.save();
+      c.globalAlpha = al;
+      c.translate(v.x, v.y);
+      c.rotate(v.rot);
+      const sz = v.size * sc;
+      c.drawImage(v.im, -sz / 2, -sz / 2, sz, sz);
+      c.restore();
+    }
+
+    if (FX.parts.length || FX.projs.length || FX.bolts.length || FX.beams.length || FX.vfxSprites.length) {
       FX.rafId = requestAnimationFrame(fxLoop);
     } else {
       FX.running = false;
@@ -340,5 +381,5 @@
     }
   }
 
-  HR.fx = { fxResize, fxClear, drawStar, drawHeart, fxBurst, confetti, addBolt, addBeam, addProj };
+  HR.fx = { fxResize, fxClear, drawStar, drawHeart, fxBurst, confetti, addBolt, addBeam, addProj, addVfxSprite };
 })(window.HR = window.HR || {});

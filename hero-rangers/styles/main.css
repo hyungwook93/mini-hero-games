@@ -177,9 +177,9 @@
 }
 
 .hero-btn .hsvg {
-  width: 80%;
+  width: 84%;
   margin: 0 auto;
-  aspect-ratio: 100 / 134;
+  aspect-ratio: 3 / 4;
 }
 
 .hero-btn .hsvg svg {
@@ -242,9 +242,9 @@
 }
 
 .skin-btn .ssvg {
-  width: 64%;
+  width: 68%;
   margin: 0 auto;
-  aspect-ratio: 120 / 152;
+  aspect-ratio: 3 / 4;
 }
 
 .skin-btn .ssvg svg {
@@ -581,7 +581,8 @@
 }
 
 .my-hero-card .mh-svg {
-  width: clamp(66px, 12vh, 96px);
+  width: clamp(68px, 12vh, 96px);
+  aspect-ratio: 1 / 1;
   flex: none;
   animation: hop 1.4s ease-in-out infinite;
 }

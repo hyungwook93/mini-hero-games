@@ -1,9 +1,9 @@
 (function (HR) {
   'use strict';
 
-  const { $, INK, rand, pick, HEROES, MAX_STAGE, P, NM, ac, sfx } = HR;
+  const { $, INK, rand, pick, HEROES, MAX_STAGE, getAssetKey, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { heroSVG, activeHeroSVG, robotSVG, villainSVG, heartSVG, skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
+  const { activeHeroSVG, activeHeroHTML, hudHTML, robotSVG, villainSVG, heartSVG, skinFX, preloadCharacter, getSpriteImg, getVfxImg, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
   const { drawStar, drawHeart, confetti } = HR.fx;
 
   const rc = $('#runCanvas');
@@ -61,6 +61,7 @@
     resize();
     keys.left = false;
     keys.right = false;
+    preloadCharacter(getAssetKey(P.d.hero, P.d.skin));
     const poses = ['idle', 'run1', 'run2', 'jump', 'attack', 'hit', 'victory'];
     poses.forEach(pose => {
       img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
@@ -84,7 +85,7 @@
       dustT: 0, started: false
     };
 
-    $('#gIcon').innerHTML = robotSVG(P.d.hero, P.d.skin);
+    $('#gIcon').innerHTML = hudHTML(P.d.hero, P.d.skin);
     $('#runStageBadge').textContent = `${st}단계`;
     updHearts();
     updGauge();
@@ -405,7 +406,7 @@
       if (!R || !R.over) return;
       const hasNext = clearedStage < MAX_STAGE;
       $('#runOverBox').innerHTML = `<div class="ban-stars">⭐⭐⭐</div>
-        <div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin, { pose: 'victory' })}</div>
+        <div class="pop-art">${activeHeroHTML(P.d.hero, P.d.skin, 'victory')}</div>
         <div class="pop-title"><b>${NM()}</b> 대원, ${clearedStage}단계 클리어! 🎉</div>
         <div class="stats">🤖 골드-블랙 부품 ${P.d.parts.gb.length} / 5 수집 완료!</div>
         ${!P.d.gb ? HR.ui.progressHTML(P.d.runStage, MAX_STAGE, '골드-블랙 로봇 합체', '단계') : ''}
@@ -446,7 +447,7 @@
     $('#gauge').classList.remove('giant');
     setTimeout(() => {
       if (!R || !R.over) return;
-      $('#runOverBox').innerHTML = `<div class="pop-art">${activeHeroSVG(P.d.hero, P.d.skin, { pose: 'hit' })}</div>
+      $('#runOverBox').innerHTML = `<div class="pop-art">${activeHeroHTML(P.d.hero, P.d.skin, 'hit')}</div>
         <div class="pop-title">아깝다! <b>${NM()}</b> 대원, 다시 도전! 💪</div>
         <div class="stats">투사체를 피하고 코인을 모으면 거대 로봇으로 반격해요!</div>
         <div class="pop-btns">
@@ -641,8 +642,10 @@
       c.beginPath();
       c.arc(R.px, py - 95, 130 * pr, 0, 7);
       c.fill();
-      const im = img('rb_' + P.d.hero + P.d.skin + '_attack', () => robotSVG(P.d.hero, P.d.skin, { w: 300, pose: 'attack' }));
-      if (ready(im)) c.drawImage(im, R.px - 75, py - 183, 150, 190);
+      const sp = getSpriteImg(P.d.hero, P.d.skin, 'dash_attack');
+      const im = sp || img('rb_' + P.d.hero + P.d.skin + '_attack', () => robotSVG(P.d.hero, P.d.skin, { w: 300, pose: 'attack' }));
+      if (sp) c.drawImage(sp, R.px - 96, py - 190, 192, 192);
+      else if (ready(im)) c.drawImage(im, R.px - 75, py - 183, 150, 190);
       if (R.attackBeam > 0) {
         const x0 = R.px + 42;
         const y0 = py - 98;
@@ -660,23 +663,49 @@
           c.stroke();
         });
         c.globalAlpha = 1;
+        const vfxIm = getVfxImg(P.d.hero, P.d.skin);
+        if (vfxIm) {
+          c.save();
+          c.globalAlpha = .88;
+          c.translate(x1, y1);
+          c.rotate(R.t * 5);
+          const vs = 120 * pulse;
+          c.drawImage(vfxIm, -vs / 2, -vs / 2, vs, vs);
+          c.restore();
+        }
       }
     } else {
-      if (R.inv > 0 && Math.floor(R.inv * 12) % 2 === 0) return;
+      const isHitPose = R.inv > 1.15;
+      if (!isHitPose && R.inv > 0 && Math.floor(R.inv * 12) % 2 === 0) return;
+      let state = 'idle';
       let pose = 'idle';
-      if (R.cleared) pose = 'victory';
-      else if (R.inv > 1.0) pose = 'hit';
-      else if (R.alt > 4) pose = 'jump';
-      else if (R.started) pose = Math.floor(R.t * 7.5) % 2 === 0 ? 'run1' : 'run2';
-      const im = img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
-      const w = 78;
-      const h = 100;
+      if (R.cleared) { state = 'victory'; pose = 'victory'; }
+      else if (isHitPose) { state = 'hit'; pose = 'hit'; }
+      else if (R.alt > 4) { state = 'run_01'; pose = 'jump'; }
+      else if (R.started) {
+        const f = Math.floor(R.t * 7.5) % 2 === 0;
+        state = f ? 'run_01' : 'run_02';
+        pose = f ? 'run1' : 'run2';
+      }
+      const sp = getSpriteImg(P.d.hero, P.d.skin, state);
+      const im = sp || img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
       c.save();
       c.translate(R.px, py);
       const tilt = R.alt > 0 ? Math.max(-.26, Math.min(.26, -R.v / 2800)) : 0;
       c.rotate(tilt);
       const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 16)) * -4;
-      if (ready(im)) c.drawImage(im, -w / 2, -h + 4 + bob, w, h);
+      if (sp) {
+        c.drawImage(sp, -52, -100 + bob, 104, 104);
+      } else if (ready(im)) {
+        c.drawImage(im, -39, -96 + bob, 78, 100);
+      }
+      if (isHitPose) {
+        const vfxIm = getVfxImg(P.d.hero, P.d.skin);
+        if (vfxIm) {
+          c.globalAlpha = .72;
+          c.drawImage(vfxIm, -44, -92, 88, 88);
+        }
+      }
       c.restore();
     }
   }

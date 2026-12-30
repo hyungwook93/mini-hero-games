@@ -33,8 +33,64 @@ button {
   margin: 0;
 }
 
-svg {
+svg, .asset-img {
   display: block;
+}
+
+.asset-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-img {
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.profile-img,
+.hud-img {
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.part-thumb {
+  width: 38px;
+  height: 38px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto 2px;
+}
+
+.st-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  aspect-ratio: 1 / 1;
+}
+
+.pop-art img {
+  width: 100%;
+  height: auto;
+  max-height: 210px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.pop-art.team img {
+  width: 25%;
+  height: auto;
+}
+
+.qhero .qh-svg img,
+.story-cut .sc-art img,
+.micon img,
+.gicon img,
+.mh-svg img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .hidden {

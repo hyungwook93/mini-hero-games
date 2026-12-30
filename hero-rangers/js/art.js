@@ -1,10 +1,181 @@
 (function (HR) {
   'use strict';
 
-  const { INK, SKIN_PARTS, f2 } = HR;
+  const { INK, SKIN_PARTS, ASSET_KEYS, ASSET_STATES, ASSET_PARTS, ASSET_UI, getAssetKey, f2 } = HR;
   let UID = 0;
   const _svgCache = {};
   const IMGC = {};
+  const ASSET_CACHE = {};
+  const _fbRegistry = {};
+  let _fbSeq = 0;
+
+  /* =====================================================================
+     RASTER ASSET PATHS & PRELOADER (./assets/...) WITH SAFE SVG FALLBACK
+     ===================================================================== */
+  const POSE_TO_STATE = {
+    idle: 'idle',
+    run1: 'run_01',
+    run_01: 'run_01',
+    run2: 'run_02',
+    run_02: 'run_02',
+    jump: 'run_01',
+    attack: 'dash_attack',
+    dash_attack: 'dash_attack',
+    hit: 'hit',
+    victory: 'victory'
+  };
+
+  function spriteUrl(key, state) {
+    const st = POSE_TO_STATE[state] || 'idle';
+    return `./assets/sprites/${key}/${st}.png`;
+  }
+
+  function partUrl(partType, key) {
+    return `./assets/parts/${partType}_${key}.png`;
+  }
+
+  function vfxUrl(key) {
+    return `./assets/vfx/vfx_${key}.png`;
+  }
+
+  function uiUrl(uiType, key) {
+    return `./assets/ui/${uiType}_${key}.png`;
+  }
+
+  function preloadAsset(url) {
+    if (ASSET_CACHE[url]) return ASSET_CACHE[url];
+    const entry = { img: null, status: 'loading', url };
+    ASSET_CACHE[url] = entry;
+    if (typeof Image === 'undefined') {
+      entry.status = 'fail';
+      return entry;
+    }
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { entry.status = 'ok'; };
+    im.onerror = () => {
+      entry.status = 'fail';
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[HeroRangers Asset] Failed to load, using vector fallback:', url);
+      }
+    };
+    im.src = url;
+    entry.img = im;
+    return entry;
+  }
+
+  function preloadCharacter(key) {
+    if (!key) return;
+    ASSET_STATES.forEach(st => preloadAsset(spriteUrl(key, st)));
+    preloadAsset(vfxUrl(key));
+    (ASSET_UI || ['profile', 'card', 'hud']).forEach(u => preloadAsset(uiUrl(u, key)));
+    ASSET_PARTS.forEach(pt => preloadAsset(partUrl(pt, key)));
+  }
+
+  let _bgQueueStarted = false;
+  function preloadPriority(hid, sid) {
+    const activeKey = getAssetKey(hid, sid);
+    // 1. Immediately preload only the active character's core sprites/VFX/UI
+    ASSET_STATES.forEach(st => preloadAsset(spriteUrl(activeKey, st)));
+    preloadAsset(vfxUrl(activeKey));
+    preloadAsset(uiUrl('profile', activeKey));
+    preloadAsset(uiUrl('hud', activeKey));
+    preloadAsset(uiUrl('card', activeKey));
+    // 2. Preload the 4 starter selection cards for the name modal
+    ['blue_wolf', 'red_eagle', 'pink_rabbit', 'yellow_cheetah'].forEach(k => preloadAsset(uiUrl('card', k)));
+    // 3. Lazily trickle-load remaining characters during idle time
+    if (_bgQueueStarted) return;
+    _bgQueueStarted = true;
+    const rest = (ASSET_KEYS || []).filter(k => k !== activeKey);
+    const schedule = typeof requestIdleCallback === 'function'
+      ? fn => requestIdleCallback(fn, { timeout: 2500 })
+      : fn => setTimeout(fn, 1200);
+    let idx = 0;
+    const next = () => {
+      if (idx >= rest.length) return;
+      const k = rest[idx++];
+      preloadAsset(uiUrl('profile', k));
+      preloadAsset(uiUrl('card', k));
+      preloadAsset(uiUrl('hud', k));
+      preloadAsset(vfxUrl(k));
+      ASSET_PARTS.forEach(pt => preloadAsset(partUrl(pt, k)));
+      schedule(next);
+    };
+    schedule(next);
+  }
+
+  function preloadAll() {
+    (ASSET_KEYS || []).forEach(preloadCharacter);
+  }
+
+  function getAssetImg(url) {
+    const entry = preloadAsset(url);
+    if (entry.status === 'ok' && entry.img && entry.img.complete && entry.img.naturalWidth > 0) {
+      return entry.img;
+    }
+    return null;
+  }
+
+  function getSpriteImg(hid, sid, state) {
+    return getAssetImg(spriteUrl(getAssetKey(hid, sid), state));
+  }
+
+  function getVfxImg(hid, sid) {
+    return getAssetImg(vfxUrl(getAssetKey(hid, sid)));
+  }
+
+  function _onImgError(el) {
+    if (!el) return;
+    const url = el.getAttribute('src') || '';
+    if (ASSET_CACHE[url]) ASSET_CACHE[url].status = 'fail';
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[HeroRangers Asset] DOM image fallback triggered:', url);
+    }
+    const fid = el.dataset.fb;
+    const fn = _fbRegistry[fid];
+    if (fn && el.parentNode) {
+      el.outerHTML = fn();
+    }
+  }
+
+  function assetImgHTML(url, alt, cls, fallbackFn) {
+    const entry = ASSET_CACHE[url];
+    if (entry && entry.status === 'fail') return fallbackFn();
+    const fid = 'fb' + (++_fbSeq);
+    _fbRegistry[fid] = fallbackFn;
+    if (_fbSeq > 300) {
+      const oldest = 'fb' + (_fbSeq - 300);
+      delete _fbRegistry[oldest];
+    }
+    return `<img class="asset-img ${cls || ''}" src="${url}" alt="${alt}" decoding="async" data-fb="${fid}" onerror="window.HR&&HR.art&&HR.art._onImgError(this)">`;
+  }
+
+  function activeHeroHTML(hid, sid, pose = 'idle', cls = '') {
+    const key = getAssetKey(hid, sid);
+    return assetImgHTML(spriteUrl(key, pose), key, 'sprite-img ' + cls, () => activeHeroSVG(hid, sid, { pose }));
+  }
+
+  function profileHTML(hid, sid = 'basic', cls = '') {
+    const key = getAssetKey(hid, sid);
+    return assetImgHTML(uiUrl('profile', key), key + ' profile', 'profile-img ' + cls, () => heroFaceSVG(hid, sid));
+  }
+
+  function hudHTML(hid, sid = 'basic', cls = '') {
+    const key = getAssetKey(hid, sid);
+    return assetImgHTML(uiUrl('hud', key), key + ' hud', 'hud-img ' + cls, () => heroFaceSVG(hid, sid));
+  }
+
+  function cardHTML(hid, sid = 'basic', cls = '') {
+    const key = getAssetKey(hid, sid);
+    return assetImgHTML(uiUrl('card', key), key + ' card', 'card-img ' + cls, () => activeHeroSVG(hid, sid));
+  }
+
+  function partIconHTML(partId, hid, sid, cls = '') {
+    const key = getAssetKey(hid, sid);
+    const map = { head: 'helmet', helmet: 'helmet', body: 'chest', chest: 'chest', rarm: 'chest', larm: 'chest', final: 'boots', boots: 'boots' };
+    const pt = map[partId] || 'helmet';
+    return assetImgHTML(partUrl(pt, key), pt, 'part-img ' + cls, () => '🧩');
+  }
 
   function starPath(cx, cy, R, r, n = 5) {
     let d = '';
@@ -581,6 +752,9 @@ ${eyes}${mouth}<circle cx="31" cy="66" r="2.6" fill="#FFE14D"/><circle cx="69" c
 
   HR.art = {
     FORMS, partHelmet, partChestArmor, partSingleArm, partLegs, partWings, partEmblem,
+    spriteUrl, partUrl, vfxUrl, uiUrl, preloadAsset, preloadCharacter, preloadPriority, preloadAll,
+    getAssetImg, getSpriteImg, getVfxImg, _onImgError,
+    activeHeroHTML, profileHTML, hudHTML, cardHTML, partIconHTML,
     heroSVG, heroFaceSVG, activeHeroSVG, robotSVG, robotAssemblySVG,
     villainSVG, boxSVG, heartSVG, mathIconSVG, citySVGMain, cloudSVG, sunSVG,
     skinFX, CITY_FAR, CITY_NEAR, IMGC, img, ready

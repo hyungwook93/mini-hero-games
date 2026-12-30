@@ -1,10 +1,10 @@
 (function (HR) {
   'use strict';
 
-  const { $, pick, shuffle, HEROES, HERO_IDS, ATK, MAX_STAGE, QUIZ_MODES, QUIZ_META, MEM_ICONS, P, NM, ac, sfx } = HR;
+  const { $, pick, shuffle, HEROES, HERO_IDS, ATK, MAX_STAGE, QUIZ_MODES, QUIZ_META, MEM_ICONS, getAssetKey, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
-  const { heroSVG, activeHeroSVG, villainSVG, skinFX } = HR.art;
-  const { fxBurst, confetti, addBolt, addBeam, addProj } = HR.fx;
+  const { activeHeroHTML, preloadCharacter, spriteUrl, getSpriteImg, villainSVG, skinFX } = HR.art;
+  const { fxBurst, confetti, addBolt, addBeam, addProj, addVfxSprite } = HR.fx;
 
   let Q = null;
   let bossTimer = 0;
@@ -79,7 +79,8 @@
     HR.ui.show('quiz');
     const h = HEROES[P.d.hero];
     const newMode = QUIZ_MODES[st - 1];
-    $('#qheroSvg').innerHTML = activeHeroSVG(P.d.hero, P.d.skin);
+    preloadCharacter(getAssetKey(P.d.hero, P.d.skin));
+    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'idle');
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -96,7 +97,7 @@
           <div class="sc-cap">😈 "크하하! 도시의 에너지를<br>다 훔쳐 갈 테다! ⚡"</div>
         </div>
         <div class="story-cut">
-          <div class="sc-art">${activeHeroSVG(P.d.hero, P.d.skin)}</div>
+          <div class="sc-art">${activeHeroHTML(P.d.hero, P.d.skin, 'idle')}</div>
           <div class="sc-cap">🦸 "${NM()} 대원, ${h.name}와 함께<br>${st}단계 부품을 되찾자! 🤖"</div>
         </div>
       </div>
@@ -142,7 +143,7 @@
 
     resetQuestionState();
 
-    $('#qheroSvg').innerHTML = activeHeroSVG(P.d.hero, P.d.skin);
+    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'idle');
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -503,12 +504,25 @@
 
   function setQuizHeroPose(pose) {
     const svgEl = $('#qheroSvg');
-    if (svgEl) svgEl.innerHTML = activeHeroSVG(P.d.hero, P.d.skin, { pose: pose || 'idle' });
+    if (!svgEl) return;
+    const p = pose || 'idle';
+    const existingImg = svgEl.querySelector('img.sprite-img');
+    const url = spriteUrl(getAssetKey(P.d.hero, P.d.skin), p);
+    if (existingImg && getSpriteImg(P.d.hero, P.d.skin, p)) {
+      if (existingImg.getAttribute('src') !== url) existingImg.src = url;
+      return;
+    }
+    svgEl.innerHTML = activeHeroHTML(P.d.hero, P.d.skin, p);
   }
 
   function handleWrong(isPrac) {
     sfx.miss();
     setQuizHeroPose('hit');
+    const hEl = $('#qhero');
+    if (hEl) {
+      const hr = hEl.getBoundingClientRect();
+      addVfxSprite(hr.left + hr.width / 2, hr.top + hr.height / 2, P.d.hero, P.d.skin, { size: 96, dur: .4 });
+    }
     qTimeout(() => setQuizHeroPose('idle'), 550);
     if (isPrac) { HR.ui.toast('괜찮아! 👇 화살표가 가리키는 답을 눌러 봐!', 1400); return; }
     Q.combo = 0;
@@ -559,7 +573,11 @@
     const x1 = B.left + B.width / 2;
     const y1 = B.top + B.height * .5;
     let first = true;
-    const hit = () => { bossHit(first); first = false; };
+    const hit = () => {
+      bossHit(first);
+      if (first) addVfxSprite(x1, y1, P.d.hero, P.d.skin, { size: big ? 165 : 130, dur: .45 });
+      first = false;
+    };
     const s = skinFX(P.d.hero, P.d.skin);
     if (big) {
       sfx.zap();
@@ -637,7 +655,7 @@
       const hasNext = st < MAX_STAGE;
       $('#quizBannerBox').innerHTML = `<div class="ban-stars">⭐⭐⭐</div>
         <div class="ban-title outline" style="color:#FFD23F"><span style="color:#FF7EBB">${NM()} 대원 최고야!</span><br>${st}단계 클리어! 🎉</div>
-        <div class="pop-art team" style="width:clamp(180px,40vw,280px);margin-top:6px">${HERO_IDS.map(id => heroSVG(id)).join('')}</div>
+        <div class="pop-art team" style="width:clamp(180px,40vw,280px);margin-top:6px">${HERO_IDS.map(id => activeHeroHTML(id, 'basic', 'victory')).join('')}</div>
         <div class="bigscore">⭐ ${Q.score}점</div>
         <div class="stats">🎁 악당 격파 보너스 +100 · 🤖 화이트-골드 ${P.d.quizStage} / 5단계 완료!</div>
         ${!P.d.wg ? HR.ui.progressHTML(P.d.quizStage, MAX_STAGE, '화이트-골드 로봇 합체', '단계') : ''}

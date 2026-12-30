@@ -16,10 +16,21 @@
   };
 
   HR.HEROES = {
-    blue:   { name: '블루',   animal: '늑대',   power: '번개', main: '#2575FC', dark: '#1442A8', light: '#CFE6FF', visor: '#131826', accent: '#5CEBFF', belt: '#E4EEF8', ear: 'wolf',    emblem: 'wolf' },
-    red:    { name: '레드',   animal: '독수리', power: '불꽃', main: '#E53935', dark: '#9B1B1B', light: '#FFD8D2', visor: '#1B1822', accent: '#FFD23F', belt: '#FFD23F', ear: 'eagle',   emblem: 'eagle' },
-    pink:   { name: '핑크',   animal: '토끼',   power: '점프', main: '#FF6EB4', dark: '#C8377E', light: '#FFE0F0', visor: '#1C1726', accent: '#6FF0CF', belt: '#FFFFFF', ear: 'rabbit',  emblem: 'rabbit' },
-    yellow: { name: '옐로우', animal: '치타',   power: '스피드', main: '#FFC82E', dark: '#C98A00', light: '#FFF4C2', visor: '#191B24', accent: '#FFF6A8', belt: '#2A2E35', ear: 'cheetah', emblem: 'cheetah' }
+    blue:   { name: '블루',   animal: '늑대',   assetKey: 'blue_wolf',      power: '번개',   main: '#2575FC', dark: '#1442A8', light: '#CFE6FF', visor: '#131826', accent: '#5CEBFF', belt: '#E4EEF8', ear: 'wolf',    emblem: 'wolf' },
+    red:    { name: '레드',   animal: '독수리', assetKey: 'red_eagle',      power: '불꽃',   main: '#E53935', dark: '#9B1B1B', light: '#FFD8D2', visor: '#1B1822', accent: '#FFD23F', belt: '#FFD23F', ear: 'eagle',   emblem: 'eagle' },
+    pink:   { name: '핑크',   animal: '토끼',   assetKey: 'pink_rabbit',    power: '점프',   main: '#FF6EB4', dark: '#C8377E', light: '#FFE0F0', visor: '#1C1726', accent: '#6FF0CF', belt: '#FFFFFF', ear: 'rabbit',  emblem: 'rabbit' },
+    yellow: { name: '옐로우', animal: '치타',   assetKey: 'yellow_cheetah', power: '스피드', main: '#FFC82E', dark: '#C98A00', light: '#FFF4C2', visor: '#191B24', accent: '#FFF6A8', belt: '#2A2E35', ear: 'cheetah', emblem: 'cheetah' }
+  };
+
+  HR.SKIN_ASSET_KEYS = { gb: 'gb_lion', wg: 'wg_white_tiger' };
+  HR.ASSET_KEYS = ['blue_wolf', 'red_eagle', 'pink_rabbit', 'yellow_cheetah', 'gb_lion', 'wg_white_tiger'];
+  HR.ASSET_STATES = ['idle', 'run_01', 'run_02', 'dash_attack', 'hit', 'victory'];
+  HR.ASSET_PARTS = ['helmet', 'chest', 'boots'];
+  HR.ASSET_UI = ['profile', 'card', 'hud'];
+  HR.getAssetKey = (hid, sid) => {
+    if (sid === 'gb') return 'gb_lion';
+    if (sid === 'wg') return 'wg_white_tiger';
+    return (HR.HEROES[hid] && HR.HEROES[hid].assetKey) || 'blue_wolf';
   };
 
   HR.HERO_IDS = ['blue', 'red', 'pink', 'yellow'];
