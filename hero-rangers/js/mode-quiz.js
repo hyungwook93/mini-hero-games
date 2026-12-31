@@ -8,6 +8,32 @@
 
   let Q = null;
   let bossTimer = 0;
+  let quizRunTimer = 0;
+  let quizRunFrame = 0;
+  let quizPoseOverride = '';
+
+  function stopQuizRunLoop() {
+    if (quizRunTimer) {
+      clearInterval(quizRunTimer);
+      quizRunTimer = 0;
+    }
+  }
+
+  function startQuizRunLoop() {
+    stopQuizRunLoop();
+    quizRunFrame = 0;
+    quizPoseOverride = '';
+    setQuizHeroPose('run_01', true);
+    quizRunTimer = setInterval(() => {
+      if (!$('#quiz').classList.contains('active')) {
+        stopQuizRunLoop();
+        return;
+      }
+      if (quizPoseOverride) return;
+      quizRunFrame = 1 - quizRunFrame;
+      setQuizHeroPose(quizRunFrame === 0 ? 'run_01' : 'run_02', true);
+    }, 220);
+  }
 
   function clearTimers() {
     if (!Q) return;
@@ -80,7 +106,8 @@
     const h = HEROES[P.d.hero];
     const newMode = QUIZ_MODES[st - 1];
     preloadCharacter(getAssetKey(P.d.hero, P.d.skin));
-    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'idle');
+    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'run_01');
+    startQuizRunLoop();
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -97,7 +124,7 @@
           <div class="sc-cap">😈 "크하하! 도시의 에너지를<br>다 훔쳐 갈 테다! ⚡"</div>
         </div>
         <div class="story-cut">
-          <div class="sc-art">${activeHeroHTML(P.d.hero, P.d.skin, 'idle')}</div>
+          <div class="sc-art">${activeHeroHTML(P.d.hero, P.d.skin, 'run_01')}</div>
           <div class="sc-cap">🦸 "${NM()} 대원, ${h.name}와 함께<br>${st}단계 부품을 되찾자! 🤖"</div>
         </div>
       </div>
@@ -143,7 +170,8 @@
 
     resetQuestionState();
 
-    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'idle');
+    $('#qheroSvg').innerHTML = activeHeroHTML(P.d.hero, P.d.skin, 'run_01');
+    startQuizRunLoop();
     $('#qheroTag').textContent = ATK[P.d.hero];
     $('#bossSvg').className = '';
     $('#bossSvg').innerHTML = villainSVG('n', { boss: true });
@@ -159,6 +187,7 @@
 
   function stop() {
     clearTimers();
+    stopQuizRunLoop();
     clearTimeout(bossTimer);
     Q = null;
   }
@@ -502,10 +531,13 @@
     };
   }
 
-  function setQuizHeroPose(pose) {
+  function setQuizHeroPose(pose, fromLoop) {
     const svgEl = $('#qheroSvg');
     if (!svgEl) return;
-    const p = pose || 'idle';
+    const p = pose || 'run_01';
+    if (!fromLoop) {
+      quizPoseOverride = (p === 'run_01' || p === 'run_02') ? '' : p;
+    }
     const existingImg = svgEl.querySelector('img.sprite-img');
     const url = spriteUrl(getAssetKey(P.d.hero, P.d.skin), p);
     if (existingImg && getSpriteImg(P.d.hero, P.d.skin, p)) {
@@ -523,7 +555,7 @@
       const hr = hEl.getBoundingClientRect();
       addVfxSprite(hr.left + hr.width / 2, hr.top + hr.height / 2, P.d.hero, P.d.skin, { size: 96, dur: .4 });
     }
-    qTimeout(() => setQuizHeroPose('idle'), 550);
+    qTimeout(() => setQuizHeroPose('run_01'), 550);
     if (isPrac) { HR.ui.toast('괜찮아! 👇 화살표가 가리키는 답을 눌러 봐!', 1400); return; }
     Q.combo = 0;
     updHUD();
@@ -558,12 +590,12 @@
     const atkKey = P.d.skin !== 'basic' ? P.d.skin : kind;
     const tag = $('#qheroTag');
     if (tag) tag.textContent = ATK[atkKey] || ATK[kind];
-    setQuizHeroPose('attack');
+    setQuizHeroPose('dash_attack');
     if (hero) {
       hero.classList.add('atk-anim');
       qTimeout(() => {
         hero.classList.remove('atk-anim');
-        if (Q && !Q.done) setQuizHeroPose('idle');
+        if (Q && !Q.done) setQuizHeroPose('run_01');
       }, 750);
     }
     const A = $('#qhero').getBoundingClientRect();

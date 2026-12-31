@@ -1,7 +1,7 @@
 (function (HR) {
   'use strict';
 
-  const { $, INK, rand, pick, HEROES, MAX_STAGE, getAssetKey, getSkinName, P, NM, ac, sfx } = HR;
+  const { $, INK, rand, pick, shuffle, HEROES, MAX_STAGE, getAssetKey, getSkinName, P, NM, ac, sfx } = HR;
   const { save } = HR.storage;
   const { activeHeroSVG, activeHeroHTML, profileHTML, hudHTML, robotSVG, villainSVG, heartSVG, skinFX, preloadCharacter, getSpriteImg, getVfxImg, CITY_FAR, CITY_NEAR, IMGC, img, ready } = HR.art;
   const { drawStar, drawHeart, confetti } = HR.fx;
@@ -15,11 +15,11 @@
   const MOVE_SPD = 260;
 
   const RUN_STAGES = [
-    { stage: 1, bossHp: 2, projSpeed: 175, projInterval: 2.35, coinsNeed: 5, label: '1단계 · 물방울 악당' },
-    { stage: 2, bossHp: 2, projSpeed: 195, projInterval: 2.10, coinsNeed: 5, label: '2단계 · 별 폭탄 악당' },
-    { stage: 3, bossHp: 3, projSpeed: 215, projInterval: 1.90, coinsNeed: 6, label: '3단계 · 에너지 악당' },
-    { stage: 4, bossHp: 3, projSpeed: 235, projInterval: 1.70, coinsNeed: 6, label: '4단계 · 번쩍 악당' },
-    { stage: 5, bossHp: 4, projSpeed: 255, projInterval: 1.52, coinsNeed: 6, label: '5단계 · 최종 장난감 보스' }
+    { stage: 1, bossHp: 2, projSpeed: 185, projInterval: 1.55, coinsNeed: 8,  salvoChance: 0.25, label: '1단계 · 물방울 악당' },
+    { stage: 2, bossHp: 2, projSpeed: 205, projInterval: 1.38, coinsNeed: 9,  salvoChance: 0.40, label: '2단계 · 별 폭탄 악당' },
+    { stage: 3, bossHp: 3, projSpeed: 225, projInterval: 1.25, coinsNeed: 10, salvoChance: 0.50, label: '3단계 · 에너지 악당' },
+    { stage: 4, bossHp: 3, projSpeed: 245, projInterval: 1.12, coinsNeed: 11, salvoChance: 0.60, label: '4단계 · 번쩍 악당' },
+    { stage: 5, bossHp: 4, projSpeed: 265, projInterval: 1.00, coinsNeed: 12, salvoChance: 0.70, label: '5단계 · 최종 장난감 보스' }
   ];
 
   const CLOUDS = [
@@ -74,13 +74,13 @@
     R = {
       stage: st, cfg, t: 0, dist: 0,
       coins: 0, gauge: 0, coinsNeed: cfg.coinsNeed,
-      hearts: 4, maxHearts: 4, inv: 0,
+      hearts: 4, maxHearts: 4, hitInv: 0, specialShield: 0,
       bossHp: cfg.bossHp, bossMaxHp: cfg.bossHp,
       bossX: RV.w - 92, bossY: RV.ground - 135, bossHurt: 0, bossKO: 0, bossWindup: 0,
       transform: 0, attackBeam: 0, giant: 0,
       px: Math.min(135, RV.w * .22), alt: 0, v: 0, jumps: 0,
       projs: [], cns: [], parts: [], texts: [],
-      nextProj: 1.4, nextCoin: .7,
+      nextProj: 1.0, nextCoin: 1.6,
       shake: 0, flash: 0, over: false, cleared: false, paused: false,
       dustT: 0, started: false
     };
@@ -155,32 +155,36 @@
 
   function spawnBossProjectile() {
     const types = R.stage === 1 ? ['drop', 'orb'] : ['drop', 'star', 'orb'];
-    const kind = pick(types);
-    const spd = R.cfg.projSpeed * rand(.92, 1.08);
-    const startX = R.bossX - 42;
-    const startY = R.bossY + rand(-10, 28);
-    if (kind === 'drop') {
-      const targetY = RV.ground - pick([34, 85, 130]);
-      const flightT = Math.max(.9, (startX - R.px) / spd);
-      R.projs.push({ kind: 'drop', x: startX, y: startY, vx: -spd, vy: (targetY - startY) / flightT, r: 12, rot: 0, t: 0 });
-    } else if (kind === 'star') {
-      R.projs.push({ kind: 'star', x: startX, y: RV.ground - 32, vx: -spd * 1.05, vy: -310, r: 13, rot: 0, t: 0, bounce: true });
-    } else {
-      const baseY = RV.ground - pick([48, 105, 145]);
-      R.projs.push({ kind: 'orb', x: startX, y: baseY, baseY, vx: -spd * .92, vy: 0, r: 12.5, rot: 0, t: Math.random() * 6 });
+    const burstCount = Math.random() < (R.cfg.salvoChance || 0.35) ? 2 : 1;
+    const heights = shuffle([34, 86, 138]);
+    for (let i = 0; i < burstCount; i++) {
+      const kind = pick(types);
+      const spd = R.cfg.projSpeed * rand(.92, 1.08) * (i === 1 ? .88 : 1);
+      const startX = R.bossX - 42 + i * 38;
+      const startY = R.bossY + rand(-12, 26);
+      if (kind === 'drop') {
+        const targetY = RV.ground - heights[i % heights.length];
+        const flightT = Math.max(.85, (startX - R.px) / spd);
+        R.projs.push({ kind: 'drop', x: startX, y: startY, vx: -spd, vy: (targetY - startY) / flightT, r: 12, rot: 0, t: 0 });
+      } else if (kind === 'star') {
+        R.projs.push({ kind: 'star', x: startX, y: RV.ground - 32 - i * 18, vx: -spd * 1.05, vy: -310, r: 13, rot: 0, t: 0, bounce: true });
+      } else {
+        const baseY = RV.ground - heights[i % heights.length];
+        R.projs.push({ kind: 'orb', x: startX, y: baseY, baseY, vx: -spd * .92, vy: 0, r: 12.5, rot: 0, t: Math.random() * 6 });
+      }
     }
     sfx.whoosh();
   }
 
   function spawnArenaCoins() {
-    const count = 2 + Math.floor(Math.random() * 2);
+    const count = Math.random() < .25 ? 2 : 1;
     const maxX = Math.max(180, RV.w * .54);
     for (let i = 0; i < count; i++) {
       R.cns.push({
         x: rand(70, maxX),
-        dy: pick([42, 95, 145]),
+        dy: pick([44, 96, 146]),
         t: Math.random() * 6,
-        life: 6.5
+        life: 5.5
       });
     }
   }
@@ -266,7 +270,7 @@
       }
       if (R.attackBeam <= 0) {
         R.giant = 0;
-        R.inv = 1.4;
+        R.specialShield = 2.0;
         $('#gauge').classList.remove('giant');
         if (R.bossHp <= 0) {
           stageClear();
@@ -277,7 +281,7 @@
     }
 
     if (!R.started) {
-      R.dist += 110 * dt;
+      R.dist += 160 * dt;
       return;
     }
     R.dist += 225 * dt;
@@ -306,22 +310,23 @@
         rp(R.px - 16, RV.ground - 2, { vx: -40, vy: rand(-30, -8), c: 'rgba(255,255,255,.8)', s: rand(3, 5), life: .32, max: .32 });
       }
     }
-    if (R.inv > 0) R.inv -= dt;
+    if (R.hitInv > 0) R.hitInv = Math.max(0, R.hitInv - dt);
+    if (R.specialShield > 0) R.specialShield = Math.max(0, R.specialShield - dt);
 
     // Boss projectile spawning
     R.nextProj -= dt;
-    if (R.nextProj <= .35 && R.nextProj > 0) R.bossWindup = 1;
+    if (R.nextProj <= .32 && R.nextProj > 0) R.bossWindup = 1;
     else R.bossWindup = 0;
     if (R.nextProj <= 0) {
       spawnBossProjectile();
-      R.nextProj = R.cfg.projInterval * rand(.88, 1.12);
+      R.nextProj = R.cfg.projInterval * rand(.86, 1.12);
     }
 
-    // Coin spawning
+    // Coin spawning (slowed ~45% for steady gauge charge)
     R.nextCoin -= dt;
-    if (R.nextCoin <= 0 && R.cns.length < 4) {
+    if (R.nextCoin <= 0 && R.cns.length < 2) {
       spawnArenaCoins();
-      R.nextCoin = 2.0;
+      R.nextCoin = 3.4;
     }
 
     const py = RV.ground - R.alt;
@@ -352,9 +357,13 @@
       const hitR = pr.r * .72;
       if (dx * dx + dy * dy < hitR * hitR) {
         R.projs.splice(i, 1);
-        if (R.inv <= 0) {
+        if (R.specialShield > 0) {
+          sfx.coin();
+          rtext(pr.x, pr.y - 16, '🛡️ 실드 방어!', '#FFE14D');
+          for (let k = 0; k < 10; k++) rp(pr.x, pr.y, { vx: rand(-200, 200), vy: rand(-200, 200), c: pick(['#FFE14D', '#5CEBFF', '#fff']), s: 6, life: .45, max: .45, type: 'star' });
+        } else if (R.hitInv <= 0) {
           R.hearts--;
-          R.inv = 1.6;
+          R.hitInv = 1.6;
           sfx.hit();
           R.shake = .32;
           updHearts(true);
@@ -626,7 +635,7 @@
   function drawPlayer(c) {
     const g = RV.ground;
     const py = g - R.alt;
-    const giant = R.giant > 0 || R.attackBeam > 0;
+    const giant = R.giant > 0 || R.attackBeam > 0 || R.transform > 0;
     const sh = Math.max(.35, 1 - R.alt / 300);
     c.fillStyle = 'rgba(0,0,0,.16)';
     c.beginPath();
@@ -675,14 +684,15 @@
         }
       }
     } else {
-      const isHitPose = R.inv > 1.15;
-      if (!isHitPose && R.inv > 0 && Math.floor(R.inv * 12) % 2 === 0) return;
-      let state = 'idle';
-      let pose = 'idle';
+      const isHitPose = R.hitInv > 1.15;
+      const isShield = R.specialShield > 0;
+      if (!isHitPose && !isShield && R.hitInv > 0 && Math.floor(R.hitInv * 12) % 2 === 0) return;
+      let state = 'run_01';
+      let pose = 'run1';
       if (R.cleared) { state = 'victory'; pose = 'victory'; }
       else if (isHitPose) { state = 'hit'; pose = 'hit'; }
       else if (R.alt > 4) { state = 'run_01'; pose = 'jump'; }
-      else if (R.started) {
+      else {
         const f = Math.floor(R.t * 7.5) % 2 === 0;
         state = f ? 'run_01' : 'run_02';
         pose = f ? 'run1' : 'run2';
@@ -691,6 +701,34 @@
       const im = sp || img(`act_${P.d.hero}_${P.d.skin}_${pose}`, () => activeHeroSVG(P.d.hero, P.d.skin, { w: 300, pose }));
       c.save();
       c.translate(R.px, py);
+      if (isShield) {
+        const fxc = skinFX(P.d.hero, P.d.skin);
+        const pr = 1 + Math.sin(R.t * 14) * .07;
+        const sg = c.createRadialGradient(0, -52, 16, 0, -52, 62 * pr);
+        sg.addColorStop(0, fxc.glow + '.15)');
+        sg.addColorStop(.75, fxc.glow + '.35)');
+        sg.addColorStop(1, fxc.glow + '0)');
+        c.fillStyle = sg;
+        c.beginPath();
+        c.arc(0, -52, 62 * pr, 0, 7);
+        c.fill();
+        c.lineWidth = 3.5;
+        c.strokeStyle = fxc.c1;
+        c.globalAlpha = .85;
+        c.beginPath();
+        c.arc(0, -52, 52 * pr, 0, 7);
+        c.stroke();
+        c.globalAlpha = 1;
+        const vfxIm = getVfxImg(P.d.hero, P.d.skin);
+        if (vfxIm) {
+          c.save();
+          c.globalAlpha = .35;
+          c.translate(0, -52);
+          c.rotate(R.t * 3.5);
+          c.drawImage(vfxIm, -54, -54, 108, 108);
+          c.restore();
+        }
+      }
       const tilt = R.alt > 0 ? Math.max(-.26, Math.min(.26, -R.v / 2800)) : 0;
       c.rotate(tilt);
       const bob = R.alt > 0 ? 0 : Math.abs(Math.sin(R.t * 16)) * -4;
