@@ -34,6 +34,25 @@
   let rafId = 0;
   let lastT = 0;
   const keys = { left: false, right: false };
+  const movePointers = { left: new Set(), right: new Set() };
+
+  function syncSpecialBtn() {
+    const btn = $('#runSpecial');
+    if (!btn) return;
+    const show = !!(R && R.specialReady && !R.over && R.transform <= 0 && R.attackBeam <= 0);
+    btn.classList.toggle('hidden', !show);
+  }
+
+  function clearMovePointers() {
+    movePointers.left.clear();
+    movePointers.right.clear();
+    keys.left = false;
+    keys.right = false;
+    const lb = $('#runLeft');
+    const rb = $('#runRight');
+    if (lb) lb.classList.remove('pressed');
+    if (rb) rb.classList.remove('pressed');
+  }
 
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -59,8 +78,7 @@
     const cfg = RUN_STAGES[st - 1];
     HR.ui.show('run');
     resize();
-    keys.left = false;
-    keys.right = false;
+    clearMovePointers();
     preloadCharacter(getAssetKey(P.d.hero, P.d.skin));
     const poses = ['idle', 'run1', 'run2', 'jump', 'attack', 'hit', 'victory'];
     poses.forEach(pose => {
@@ -73,7 +91,7 @@
 
     R = {
       stage: st, cfg, t: 0, dist: 0,
-      coins: 0, gauge: 0, coinsNeed: cfg.coinsNeed,
+      coins: 0, gauge: 0, coinsNeed: cfg.coinsNeed, specialReady: false,
       hearts: 4, maxHearts: 4, hitInv: 0, specialShield: 0,
       bossHp: cfg.bossHp, bossMaxHp: cfg.bossHp,
       bossX: RV.w - 92, bossY: RV.ground - 135, bossHurt: 0, bossKO: 0, bossWindup: 0,
@@ -93,6 +111,7 @@
     $('#runPaused').classList.add('hidden');
     $('#runHint').classList.remove('hidden');
     $('#gauge').classList.remove('giant');
+    syncSpecialBtn();
     lastT = performance.now();
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
@@ -103,9 +122,9 @@
     if (R) R.over = true;
     cancelAnimationFrame(rafId);
     rafId = 0;
-    keys.left = false;
-    keys.right = false;
+    clearMovePointers();
     R = null;
+    syncSpecialBtn();
   }
 
   function loop(now) {
@@ -189,12 +208,22 @@
     }
   }
 
+  function triggerSpecial() {
+    if (!R || R.over || R.paused || HR.ui.isPopOpen() || !R.specialReady || R.transform > 0 || R.attackBeam > 0) return;
+    ac();
+    R.specialReady = false;
+    syncSpecialBtn();
+    startTransformCounter();
+  }
+
   function startTransformCounter() {
     R.gauge = R.coinsNeed;
+    R.specialReady = false;
     R.transform = .95;
     R.flash = 1;
     sfx.transform();
     updGauge();
+    syncSpecialBtn();
     const py = RV.ground - R.alt - 48;
     for (let i = 0; i < 30; i++) {
       const a = i / 30 * Math.PI * 2;
@@ -384,14 +413,19 @@
       if (c.x > pb.x - 18 && c.x < pb.x + pb.w + 18 && cy > pb.y - 18 && cy < pb.y + pb.h + 18) {
         R.cns.splice(i, 1);
         R.coins++;
-        R.gauge++;
+        if (!R.specialReady) {
+          R.gauge = Math.min(R.coinsNeed, R.gauge + 1);
+        }
         sfx.coin();
         rtext(c.x, cy - 20, '⚡ 충전!', '#FFB300');
         for (let k = 0; k < 8; k++) rp(c.x, cy, { vx: rand(-150, 150), vy: rand(-150, 150), c: pick(['#FFE14D', '#fff']), s: 5, life: .4, max: .4, type: 'star' });
         updGauge();
-        if (R.gauge >= R.coinsNeed) {
-          startTransformCounter();
-          return;
+        if (R.gauge >= R.coinsNeed && !R.specialReady) {
+          R.specialReady = true;
+          $('#gauge').classList.add('giant');
+          syncSpecialBtn();
+          sfx.win();
+          HR.ui.toast('⚡ 충전 100%! [필살기 공격!] 버튼을 눌러 봐!', 1800);
         }
       }
     }
@@ -400,6 +434,9 @@
   function stageClear() {
     R.over = true;
     R.cleared = true;
+    R.specialReady = false;
+    syncSpecialBtn();
+    clearMovePointers();
     R.bossKO = .01;
     sfx.boom();
     R.shake = .4;
@@ -452,6 +489,9 @@
 
   function gameOver() {
     R.over = true;
+    R.specialReady = false;
+    syncSpecialBtn();
+    clearMovePointers();
     sfx.over();
     $('#gauge').classList.remove('giant');
     setTimeout(() => {
@@ -870,12 +910,35 @@
 
   function bindMoveBtn(el, prop) {
     if (!el) return;
-    const on = e => { e.preventDefault(); e.stopPropagation(); keys[prop] = true; if (R && !R.started) { R.started = true; $('#runHint').classList.add('hidden'); } };
-    const off = e => { e.preventDefault(); e.stopPropagation(); keys[prop] = false; };
-    el.addEventListener('pointerdown', on);
-    el.addEventListener('pointerup', off);
-    el.addEventListener('pointerleave', off);
-    el.addEventListener('pointercancel', off);
+    const set = movePointers[prop];
+    const sync = () => {
+      keys[prop] = set.size > 0;
+      el.classList.toggle('pressed', keys[prop]);
+    };
+    const onDown = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      set.add(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      sync();
+      if (R && !R.started) { R.started = true; $('#runHint').classList.add('hidden'); }
+    };
+    const onMove = e => {
+      if (!set.has(e.pointerId)) return;
+      e.preventDefault();
+    };
+    const onUp = e => {
+      if (!set.has(e.pointerId)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      set.delete(e.pointerId);
+      sync();
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+    el.addEventListener('lostpointercapture', onUp);
   }
 
   function initRunEvents() {
@@ -885,6 +948,22 @@
     $('#runHome').onclick = () => { sfx.click(); HR.ui.goHome(); };
     bindMoveBtn($('#runLeft'), 'left');
     bindMoveBtn($('#runRight'), 'right');
+    const jumpBtn = $('#runJump');
+    if (jumpBtn) {
+      jumpBtn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        jump();
+      });
+    }
+    const specialBtn = $('#runSpecial');
+    if (specialBtn) {
+      specialBtn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerSpecial();
+      });
+    }
     $('#run').addEventListener('pointerdown', e => {
       if (e.target.closest('button,.overlay,.run-controls')) return;
       e.preventDefault();
@@ -896,6 +975,9 @@
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
         if (!e.repeat) jump();
+      } else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        e.preventDefault();
+        if (!e.repeat) triggerSpecial();
       } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         keys.left = true;
         if (!R.started) { R.started = true; $('#runHint').classList.add('hidden'); }
@@ -908,12 +990,11 @@
       }
     });
     document.addEventListener('keyup', e => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = movePointers.left.size > 0;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = movePointers.right.size > 0;
     });
     document.addEventListener('visibilitychange', () => {
-      keys.left = false;
-      keys.right = false;
+      clearMovePointers();
       if (document.hidden && R && $('#run').classList.contains('active')) pause();
     });
   }
