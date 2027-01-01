@@ -121,47 +121,48 @@
     <div id="run" class="screen">
       <canvas id="runCanvas"></canvas>
       <div class="hud">
-        <div class="hud-l">
-          <button
-            type="button"
-            class="btn icon sm"
-            id="runHome"
-            aria-label="처음으로"
-          >
-            🏠
-          </button>
-          <div id="hearts"></div>
-        </div>
-        <div class="gauge-wrap">
-          <div class="gicon" id="gIcon"></div>
-          <div class="gauge" id="gauge">
-            <div class="gfill" id="gFill"></div>
-            <div class="gticks"></div>
+        <div class="hud-row">
+          <div class="hud-l">
+            <button
+              type="button"
+              class="btn icon sm"
+              id="runHome"
+              aria-label="처음으로"
+            >
+              🏠
+            </button>
+            <div id="hearts"></div>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gicon" id="gIcon"></div>
+            <div class="gauge" id="gauge">
+              <div class="gfill" id="gFill"></div>
+              <div class="gticks"></div>
+            </div>
+          </div>
+          <div class="hud-r">
+            <div class="scorebox" id="runScoreBox">⭐ <b id="runScore">0</b></div>
+            <div class="scorebox" id="runStageBadge">1단계</div>
+            <button
+              type="button"
+              class="btn icon sm"
+              id="runPause"
+              aria-label="멈춤"
+            >
+              ⏸️
+            </button>
           </div>
         </div>
-        <div class="hud-r">
-          <div class="scorebox" id="runStageBadge">1단계</div>
-          <button
-            type="button"
-            class="btn icon sm"
-            id="runPause"
-            aria-label="멈춤"
-          >
-            ⏸️
-          </button>
+        <div class="wave-bar-wrap" id="waveBarWrap">
+          <span class="wb-flag">🏁</span>
+          <div class="wave-track">
+            <div class="wave-fill" id="waveFill"></div>
+            <div class="wave-runner" id="waveRunner">🏃</div>
+          </div>
+          <span class="wb-boss" id="waveBossFlag">😈</span>
         </div>
       </div>
       <div class="run-controls" id="runControls">
-        <div class="rc-side rc-left">
-          <button
-            type="button"
-            class="btn move-btn"
-            id="runLeft"
-            aria-label="왼쪽 이동"
-          >
-            ◀
-          </button>
-        </div>
         <div class="rc-center">
           <button
             type="button"
@@ -171,30 +172,10 @@
           >
             ⚡ 필살기 공격!
           </button>
-          <button
-            type="button"
-            class="btn jump-btn"
-            id="runJump"
-            aria-label="점프"
-          >
-            ⬆️ 점프
-          </button>
-        </div>
-        <div class="rc-side rc-right">
-          <button
-            type="button"
-            class="btn move-btn"
-            id="runRight"
-            aria-label="오른쪽 이동"
-          >
-            ▶
-          </button>
         </div>
       </div>
-      <div class="hint" id="runHint">
-        👆 점프하고 좌우로 피하세요!<br /><small
-          >🪙 코인을 100% 모으면 ⚡ 필살기 공격! 버튼이 열려요!</small
-        >
+      <div class="overlay hidden" id="runGuide">
+        <div class="panel guide-panel" id="runGuideBox"></div>
       </div>
       <div class="overlay hidden" id="runPaused">
         <div class="panel">
@@ -275,6 +256,9 @@
           ✖
         </button>
         <h2>⚙️ GitHub 자동 동기화 설정</h2>
+        <div class="gh-status-wrap">
+          <button type="button" class="btn gh-toggle on" id="optSubToggle" aria-pressed="true">➖ 모드 2 뺄셈 문제 ON</button>
+        </div>
         <div class="gh-status-wrap">
           <button
             type="button"

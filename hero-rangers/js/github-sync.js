@@ -335,6 +335,15 @@
   function initSyncUI() {
     importSyncFromUrl();
     $('#btnGhSettings').onclick = () => { sfx.click(); openModal(); };
+    const subBtn = $('#optSubToggle');
+    const syncSubBtn = () => {
+      const on = HR.opts.mode2Subtraction;
+      subBtn.classList.toggle('on', on);
+      subBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      subBtn.textContent = on ? '➖ 모드 2 뺄셈 문제 ON' : '➕ 모드 2 덧셈만 출제 (뺄셈 OFF)';
+    };
+    subBtn.onclick = () => { sfx.click(); HR.opts.mode2Subtraction = !HR.opts.mode2Subtraction; syncSubBtn(); };
+    syncSubBtn();
     $('#ghClose').onclick = () => { sfx.click(); $('#ghModal').classList.add('hidden'); };
     $('#ghToggle').onclick = () => {
       sfx.click();

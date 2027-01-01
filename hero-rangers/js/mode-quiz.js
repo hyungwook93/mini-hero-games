@@ -68,7 +68,7 @@
   function genMath(avoidAns, avoidExpr) {
     let best = null;
     for (let attempt = 0; attempt < 35; attempt++) {
-      const add = Math.random() < .55;
+      const add = !HR.opts.mode2Subtraction || Math.random() < .55;
       let a, b, op, ans;
       if (add) {
         ans = 2 + Math.floor(Math.random() * 9);
@@ -455,10 +455,10 @@
 
   function renderMemoryMode(isPrac) {
     const icon = pick(MEM_ICONS);
-    let isSub = true, startN = 3, diff = 1, ans = 2;
+    let isSub = HR.opts.mode2Subtraction, startN = 3, diff = 1, ans = isSub ? 2 : 4;
     if (!isPrac) {
       for (let t = 0; t < 25; t++) {
-        isSub = Math.random() < .5;
+        isSub = HR.opts.mode2Subtraction && Math.random() < .5;
         if (isSub) {
           startN = 3 + Math.floor(Math.random() * 4);
           diff = 1 + Math.floor(Math.random() * Math.min(3, startN - 1));
@@ -494,14 +494,16 @@
         sfx.whoosh();
         qTimeout(() => {
           if (!Q || Q.done) return;
-          box.innerHTML = `<div class="qmem-curtain">🎩 ${icon} <b>${diff}개</b>가 사라졌어!<br><small>${isPrac ? `(${startN}개에서 ${diff}개가 뿅!)` : '남은 건 몇 개일까?'}</small></div>`;
+          box.classList.add('curtain');
+          box.innerHTML = `<div class="qmem-curtain"><div class="qmem-msg">🎩 ${icon} <span class="nowrap"><b>${diff}개</b>가</span> 사라졌어!</div><div class="qmem-sub">${isPrac ? `(${startN}개에서 ${diff}개가 뿅!)` : '남은 건 몇 개일까?'}</div></div>`;
           if (msg) msg.textContent = '❓ 남은 건 모두 몇 개일까?';
           $('#qChoices').classList.remove('hidden');
           Q.lock = false;
         }, 700);
       } else {
         sfx.coin();
-        box.innerHTML = `<div class="qmem-curtain">🎁 상자 속 ${icon}에 <b>${diff}개</b>가 더 왔어!<div style="font-size:clamp(26px,4.5vw,38px);margin-top:4px">+ ${icon.repeat(diff)}</div></div>`;
+        box.classList.add('curtain');
+        box.innerHTML = `<div class="qmem-curtain"><div class="qmem-msg">🎁 상자 속 <span class="nowrap">${icon}에</span> <span class="nowrap"><b>${diff}개</b>가</span> 더 왔어!</div><div class="qmem-icons"><span>+</span>${Array.from({ length: diff }, () => `<span>${icon}</span>`).join('')}</div></div>`;
         if (msg) msg.textContent = '❓ 모두 합쳐서 몇 개일까?';
         $('#qChoices').classList.remove('hidden');
         Q.lock = false;

@@ -27,6 +27,11 @@
   HR.ASSET_STATES = ['idle', 'run_01', 'run_02', 'dash_attack', 'hit', 'victory'];
   HR.ASSET_PARTS = ['helmet', 'chest', 'boots'];
   HR.ASSET_UI = ['profile', 'card', 'hud'];
+  HR.MODE1_ASSETS = [
+    'obs_cone', 'obs_crate', 'obs_drone',
+    'item_part', 'item_booster', 'item_heart', 'item_magnet',
+    'boss_idle', 'boss_throw', 'vfx_booster_power'
+  ];
   HR.getAssetKey = (hid, sid) => {
     if (sid === 'gb') return 'gb_lion';
     if (sid === 'wg') return 'wg_white_tiger';

@@ -681,15 +681,15 @@ ${eyes}${mouth}<circle cx="31" cy="66" r="2.6" fill="#FFE14D"/><circle cx="69" c
   }
 
   function mathIconSVG() {
-    return `<svg viewBox="0 0 120 120">
-<rect x="14" y="16" width="92" height="88" rx="22" fill="#FFFDF4" stroke="${INK}" stroke-width="4.5"/>
-<rect x="24" y="26" width="32" height="32" rx="9" fill="#FFE14D" stroke="${INK}" stroke-width="3"/>
-<text x="40" y="51" font-size="28" text-anchor="middle" fill="${INK}" font-family="Jua,sans-serif">+</text>
-<rect x="64" y="26" width="32" height="32" rx="9" fill="#FF8CC6" stroke="${INK}" stroke-width="3"/>
-<text x="80" y="50" font-size="28" text-anchor="middle" fill="${INK}" font-family="Jua,sans-serif">-</text>
-<rect x="24" y="64" width="72" height="28" rx="10" fill="#6FF0CF" stroke="${INK}" stroke-width="3"/>
-<text x="60" y="86" font-size="22" text-anchor="middle" fill="${INK}" font-family="Jua,sans-serif">1 + 2 = 3</text>
-<path d="${starPath(102, 18, 12, 5)}" fill="#FFE14D" stroke="${INK}" stroke-width="2.5"/>
+    return `<svg viewBox="0 0 120 120" style="text-shadow:none">
+<rect x="12" y="14" width="96" height="92" rx="22" fill="#FFFDF4" stroke="${INK}" stroke-width="4.5"/>
+<rect x="22" y="24" width="34" height="32" rx="9" fill="#FFE14D" stroke="${INK}" stroke-width="3"/>
+<path d="M39,32 V48 M31,40 H47" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+<rect x="64" y="24" width="34" height="32" rx="9" fill="#FF8CC6" stroke="${INK}" stroke-width="3"/>
+<path d="M73,40 H89" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+<rect x="22" y="64" width="76" height="30" rx="10" fill="#6FF0CF" stroke="${INK}" stroke-width="3"/>
+<text x="60" y="80" font-size="17" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${INK}" font-family="Jua,sans-serif" style="text-shadow:none">1 + 2 = 3</text>
+<path d="${starPath(104, 16, 11, 4.8)}" fill="#FFE14D" stroke="${INK}" stroke-width="2.5"/>
 </svg>`;
   }
 

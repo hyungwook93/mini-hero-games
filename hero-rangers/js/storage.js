@@ -8,7 +8,8 @@
     localProfiles: 'hr2_local_profiles',
     p: 'hr2_p_',
     sound: 'hr2_sound',
-    gh: 'hr2_gh_cfg'
+    gh: 'hr2_gh_cfg',
+    mode2Sub: 'hr2_mode2_subtraction'
   };
 
   const DEF = () => ({
@@ -162,6 +163,12 @@
   }
 
   const NM = () => esc(state.name || '꼬마');
+
+  // Device-wide options (persisted in localStorage; default: subtraction ON)
+  HR.opts = {
+    get mode2Subtraction() { return lsGet(LS.mode2Sub) !== '0'; },
+    set mode2Subtraction(v) { lsSet(LS.mode2Sub, v ? '1' : '0'); }
+  };
 
   HR.LS = LS;
   HR.DEF = DEF;
